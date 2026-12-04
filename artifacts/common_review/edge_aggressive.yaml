@@ -1,0 +1,12 @@
+# Quỹ đạo thử giới hạn: leo gấp, hạ nhanh gần ga tối thiểu, chạy ngang gắt, vòng tròn nhỏ nghiêng lớn.
+name: edge_aggressive
+seed: 7
+start: [0, 0, 1.0]
+segments:
+  - {type: hover,  duration: 1.0}
+  - {type: goto,   to: [0, 0, 6.0], duration: 2.0}
+  - {type: hover,  duration: 0.5}
+  - {type: goto,   to: [0, 0, 1.5], duration: 1.8}
+  - {type: goto,   to: [8, 0, 1.5], duration: 2.2}
+  - {type: circle, radius: 1.5, period: 2.0, turns: 2}
+  - {type: hover,  duration: 1.0}

@@ -1,0 +1,320 @@
+<title>Đánh giá generator chung</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: báo cáo đánh giá dữ liệu cho các nhóm
+   IDEA biên bản nghiệm thu: bảng tiêu chí đạt/thiếu, đối chiếu với dữ liệu bay thật, rồi danh sách việc cần làm
+   PICTURE phân bố tần số động cơ COMMON chồng lên NeuroBEM, cho thấy dải hẹp
+   COLOUR nền băng #dff1f7, mực #06222e; COMMON xanh, NeuroBEM cam, INSANE hồng; trạng thái có nhãn + ký hiệu
+   TYPE Space Grotesk 500/700 + Inter
+   LAYOUT laptop: kết luận + bảng tiêu chí; ba biểu đồ so sánh; trình xem bộ dữ liệu; danh sách edge case */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#ffffff,#0b2f3d);--ink:light-dark(#06222e,#e3f4f9);--mute:light-dark(#3e5f6c,#9dc2ce);--rule:light-dark(#c3dde6,#1e4a5a);--com:light-dark(#2a78d6,#5598e7);--nb:light-dark(#eb6834,#f08a5d);--real:light-dark(#e0145f,#ff5c9a);--s1:light-dark(#b7d3f6,#1c5cab);--s2:light-dark(#86b6ef,#3987e5);--s3:light-dark(#4f8fd8,#86b6ef);--shade:light-dark(#e8f3f7,#123a49);--good:#0ca30c;--warn:light-dark(#a86e00,#fab219);--bad:#d03b3b}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,4vw,46px)}
+h2{font-size:clamp(22px,2.4vw,28px)}
+.lede{max-width:74ch;margin:10px 0 0;font-size:16px;color:var(--mute)}
+.lede b{color:var(--ink);font-weight:600}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:14px}
+.card h3{font:600 15px Inter,sans-serif;margin:0 0 4px}
+.note{font-size:13px;color:var(--mute);margin:0}
+.fig{position:relative}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.mid{height:240px}
+.tall{height:300px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.keys{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px}
+.key{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.key i{display:inline-block;width:18px;height:3px;border-radius:2px}
+.key i.dot{width:12px;height:12px;border-radius:50%}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--mute)}
+td.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.st{display:inline-flex;align-items:center;gap:5px;font-weight:600;font-size:13px;white-space:nowrap}
+.st b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:12px}
+.st.good b{background:var(--good)}.st.warn b{background:var(--warn)}.st.bad b{background:var(--bad)}
+.scroll{overflow-x:auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font:500 14px Inter,sans-serif;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 13px;min-height:40px;cursor:pointer}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{font:500 13px Inter,sans-serif;background:none;border:0;color:var(--ink);padding:7px 11px;min-height:36px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:10px;overflow:hidden;margin-top:12px}
+.figs div{background:var(--panel);padding:10px 14px}
+.figs b{display:block;font:700 clamp(18px,2vw,23px) "Space Grotesk",sans-serif;white-space:nowrap}
+.figs span{font-size:13px;color:var(--mute)}
+.todo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:14px}
+.todo ol{margin:8px 0 0;padding-left:20px}
+.todo li{margin:0 0 10px;font-size:14px}
+.todo li b{font-weight:600}
+.todo li span{display:block;font-size:13px;color:var(--mute)}
+code{font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+@media(max-width:980px){.three,.todo{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>Đánh giá generator chung UAV-IMU-COMMON</h1>
+  <p class="lede" id="lede">Đang tải dữ liệu…</p>
+  <div class="card scroll" style="margin-top:18px">
+    <h3>Tiêu chí nghiệm thu</h3>
+    <p class="note">Đo trên 4 bộ dữ liệu mẫu của repo (hover, line, circle, demo, phiên bản 1.0.0), đối chiếu với NeuroBEM (8 đoạn bay thật) và INSANE (rung đo thật).</p>
+    <table><thead><tr><th>Tiêu chí</th><th>COMMON</th><th>Tham chiếu</th><th>Kết luận</th></tr></thead><tbody id="score"></tbody></table>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>So với dữ liệu bay thật</h2>
+  <div class="three">
+    <div class="card"><h3>Phân bố tần số quay động cơ</h3><p class="note">Tỉ lệ mẫu theo khoảng 10 Hz, gộp mọi động cơ và mọi bộ dữ liệu.</p><div class="fig mid"><canvas id="cHz"></canvas></div>
+      <div class="keys"><span class="key"><i style="background:var(--com)"></i>COMMON</span><span class="key"><i style="background:var(--nb)"></i>NeuroBEM</span></div></div>
+    <div class="card"><h3>Phân bố tốc độ xoay |gyro| (°/s)</h3><p class="note">Trục ngang dạng log. Đuôi bên phải là các pha cơ động gắt.</p><div class="fig mid"><canvas id="cW"></canvas></div>
+      <div class="keys"><span class="key"><i style="background:var(--com)"></i>COMMON</span><span class="key"><i style="background:var(--nb)"></i>NeuroBEM</span></div></div>
+    <div class="card"><h3>RMS rung accel theo tần số động cơ</h3><p class="note">Gộp 3 trục, dải 0–440 Hz, cửa sổ 1 s.</p><div class="fig mid"><canvas id="cRms"></canvas></div>
+      <div class="keys"><span class="key"><i class="dot" style="background:var(--com)"></i>COMMON</span><span class="key"><i class="dot" style="background:var(--real)"></i>INSANE thật</span><span class="key"><i style="background:var(--s3)"></i>Raw nhóm (nhẹ/vừa/nặng)</span></div></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Xem từng bộ dữ liệu COMMON</h2>
+  <div class="chips" id="chips"></div>
+  <div class="row">
+    <div class="seg" id="sensor"><button data-v="gyro" aria-pressed="true">Gyro</button><button data-v="acc">Accel</button></div>
+    <div class="seg" id="axis"><button data-v="0" aria-pressed="true">Trục x</button><button data-v="1">Trục y</button><button data-v="2">Trục z</button></div>
+  </div>
+  <div class="figs" id="figs"></div>
+  <div class="two">
+    <div class="card"><h3>Quỹ đạo nhìn từ trên (x–y)</h3><p class="note" id="nTraj"></p><div class="fig tall"><canvas id="cTraj"></canvas></div></div>
+    <div class="card"><h3 id="tSig">Tín hiệu</h3><p class="note">Dải xanh: min–max của tín hiệu đo trong khung 20 ms. Đường đậm: tín hiệu sạch.</p><div class="fig mid"><canvas id="cSig"></canvas></div>
+      <p class="note" style="margin-top:6px">Tần số quay 4 động cơ (Hz)</p><div class="fig" style="height:120px"><canvas id="cHzT"></canvas></div></div>
+  </div>
+  <div class="two">
+    <div class="card"><h3 id="tZoom">0,5 s mẫu gốc</h3><p class="note" id="nZoom"></p><div class="fig mid"><canvas id="cZoom"></canvas></div></div>
+    <div class="card"><h3 id="tFft">Phổ biên độ FFT của 0,5 s</h3><p class="note" id="nFft"></p><div class="fig mid"><canvas id="cFft"></canvas></div><div class="keys" id="pk"></div></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Cần bổ sung để dữ liệu thực tế hơn và có edge case</h2>
+  <p class="lede">Chia hai phần: sửa trong generator chung (common.yaml hoặc code, qua người quản lý repo), và edge case dựng được bằng quỹ đạo hoặc xử lý sau, phù hợp làm dữ liệu thách đấu.</p>
+  <div class="todo" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="card"><h3><span class="st bad"><b>!</b>Sửa trong generator chung</span></h3><ol>
+      <li><b>Bốn động cơ không giống hệt nhau</b><span>Lúc treo cả 4 quay đúng 150,0 Hz nên rung cộng thành một sin duy nhất, RMS không đổi theo thời gian. Thêm lệch tốc độ vài Hz và lệch biên độ giữa các động cơ để có phách (beat) và các vạch sát nhau như drone thật.</span></li>
+      <li><b>Mô hình cảm biến</b><span>Chưa có bias và trôi bias, low-pass trong IMU, lượng tử 16 bit, giới hạn thang đo. Đây là thứ bộ lọc thật luôn phải chịu (BMI270: ±0,5 °/s, ±20 mg, 751/740 Hz).</span></li>
+      <li><b>Hiệu chuẩn biên độ rung</b><span>Ở 150 Hz COMMON khoảng 2,6–3,6 m/s² RMS, đo thật INSANE 7,6 m/s². Quy luật ∝ Ω² thì khớp (INSANE: RPM^1,92).</span></li>
+      <li><b>Nền băng rộng và cộng hưởng khung</b><span>Phổ hiện chỉ có vạch hài và nhiễu trắng. Thêm nhiễu băng rộng tăng theo RPM² và một đỉnh cộng hưởng cố định.</span></li>
+      <li><b>Trần RPM</b><span>thrust_to_weight = 2,5 giới hạn RPM ở 1,58 × lúc treo; drone đua như NeuroBEM lên đến 2,25 ×. Cân nhắc tăng nếu muốn mô phỏng drone nhanh.</span></li>
+      <li><b>RPM trong file input là giá trị chính xác</b><span>Telemetry thật trễ vài ms, có nhiễu và có lúc mất gói. Có thể thêm bản RPM suy giảm dùng chung.</span></li>
+    </ol></div>
+    <div class="card"><h3><span class="st warn"><b>!</b>Edge case cho dữ liệu thách đấu</span></h3><ol>
+      <li><b>Quỹ đạo gắt</b><span>Đã làm được bằng YAML: leo gấp, hạ nhanh gần không tải, vòng tròn nhỏ nghiêng 56° cho 53–237 Hz, có lúc động cơ bão hòa ở cả hai đầu.</span></li>
+      <li><b>Aliasing</b><span>fs = 2 kHz nên hài lớn nhất (≤ 712 Hz) không bao giờ gập. Hạ mẫu xuống 1 kHz hoặc 800 Hz không lọc chống chồng phổ.</span></li>
+      <li><b>Bão hòa cảm biến</b><span>Cắt tín hiệu ở thang đo nhỏ (ví dụ ±4 g) trong lúc rung mạnh, sinh lệch một chiều.</span></li>
+      <li><b>Hư hỏng một động cơ</b><span>Một cánh quạt sứt hoặc lệch tâm: một động cơ rung mạnh gấp nhiều lần.</span></li>
+      <li><b>Mất mẫu, rung lắc thời gian</b><span>Bản ghi thật INSANE mất mẫu khoảng 700 lần mỗi bản ghi; COMMON có lưới thời gian đều tuyệt đối.</span></li>
+      <li><b>Nhiễu loạn bên ngoài</b><span>Sai số bám quỹ đạo mẫu chỉ 0–17 mm: thêm gió giật, sụt pin (cùng lực đẩy cần RPM cao dần), thay đổi tải. Generator hiện không có, cần sửa code hoặc giả lập bằng quỹ đạo.</span></li>
+    </ol></div>
+  </div>
+  <p class="note" style="margin-top:14px">Nguồn số liệu: repo UAV-IMU-COMMON v1.0.0 (chạy lại 4 cấu hình mẫu); NeuroBEM, Bauersfeld et al., RSS 2021; INSANE dataset, University of Klagenfurt. INSANE là drone khác, đứng yên, nên chỉ dùng để kiểm độ lớn và quy luật.</p>
+</div></section>
+
+<script>
+{
+const getJSON = async p => { if (window.__DATA && p in window.__DATA) return window.__DATA[p]; const r = await fetch(p); if (!r.ok) throw new Error(r.status); return r.json(); };
+const S = {d: null, cur: "demo", sensor: "gyro", axis: 0};
+const $ = id => document.getElementById(id);
+const probe = document.createElement("i"); probe.hidden = true; document.body.appendChild(probe);
+const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (v, d = 1) => Number.isFinite(v) ? v.toLocaleString("vi-VN", {minimumFractionDigits: d, maximumFractionDigits: d}) : "–";
+const sum = a => a.reduce((x, y) => x + y, 0);
+
+function nice(lo, hi, n = 4) {
+  const span = hi - lo || 1, s0 = span / n, p = 10 ** Math.floor(Math.log10(s0));
+  const st = [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= s0), out = [];
+  for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) out.push(+v.toFixed(10));
+  return out;
+}
+function prep(c) {
+  const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  c.width = Math.max(1, r.width * d); c.height = Math.max(1, r.height * d);
+  const x = c.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, r.width, r.height);
+  return [x, r.width, r.height];
+}
+function range(arrs, pad = .06) {
+  let lo = Infinity, hi = -Infinity;
+  for (const a of arrs) for (const v of a) if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (!(hi > lo)) { lo -= 1; hi += 1; }
+  const p = (hi - lo) * pad; return [lo - p, hi + p];
+}
+// o: {xr, yr, xlog, ylog, xunit, xticks}
+function frame(c, o) {
+  const [x, W, H] = prep(c), m = {l: 48, r: 12, t: 8, b: 22}, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const [x0, x1] = o.xr, [y0, y1] = o.yr;
+  const X = v => m.l + ((o.xlog ? Math.log10(v) : v) - x0) / (x1 - x0) * pw;
+  const Y = v => m.t + (1 - ((o.ylog ? Math.log10(v) : v) - y0) / (y1 - y0)) * ph;
+  x.font = "12px Inter, sans-serif"; x.strokeStyle = css("--rule"); x.fillStyle = css("--mute"); x.lineWidth = 1;
+  x.textAlign = "right"; x.textBaseline = "middle";
+  const yt = o.ylog ? nice(y0, y1, 4).filter(Number.isInteger) : nice(y0, y1, H < 200 ? 2 : (H < 260 ? 3 : 4));
+  for (const v of yt) { const yy = m.t + (1 - (v - y0) / (y1 - y0)) * ph; x.beginPath(); x.moveTo(m.l, yy); x.lineTo(W - m.r, yy); x.stroke(); x.fillText(o.ylog ? "1e" + v : (o.yfmt ? o.yfmt(v) : v.toLocaleString("vi-VN")), m.l - 6, yy); }
+  x.textAlign = "center"; x.textBaseline = "top";
+  const xt = o.xticks || (o.xlog ? nice(x0, x1, 3).filter(Number.isInteger).map(v => 10 ** v) : nice(x0, x1, Math.max(2, Math.floor(pw / 80))));
+  for (const v of xt) x.fillText(v.toLocaleString("vi-VN") + (o.xunit || ""), X(v), H - m.b + 4);
+  x.save(); x.beginPath(); x.rect(m.l, m.t, pw, ph); x.clip();
+  return {x, X, Y, m, pw, ph, W, H};
+}
+function line(F, xs, ys, color, w = 1.5, log = false) {
+  const {x, X, Y} = F; x.strokeStyle = color; x.lineWidth = w; x.beginPath(); let on = false;
+  for (let i = 0; i < ys.length; i++) {
+    const v = ys[i]; if (!Number.isFinite(v) || (log && !(v > 0))) { on = false; continue; }
+    on ? x.lineTo(X(xs[i]), Y(v)) : x.moveTo(X(xs[i]), Y(v)); on = true;
+  }
+  x.stroke();
+}
+function steps(F, edges, h, color) {
+  const {x, X, Y} = F; x.strokeStyle = color; x.lineWidth = 2; x.beginPath();
+  x.moveTo(X(edges[0]), Y(0));
+  h.forEach((v, i) => { x.lineTo(X(edges[i]), Y(v)); x.lineTo(X(edges[i + 1]), Y(v)); });
+  x.lineTo(X(edges[edges.length - 1]), Y(0)); x.stroke();
+  x.globalAlpha = .12; x.fillStyle = color; x.fill(); x.globalAlpha = 1;
+}
+function dftAmp(t, y, fmax, df = 0.5) {
+  const n = t.length, T = t[n - 1] - t[0], w = new Float64Array(n), v = new Float64Array(n);
+  let sw = 0, mean = 0;
+  for (let i = 0; i < n; i++) { const dt = ((i < n - 1 ? t[i + 1] : t[i]) - (i > 0 ? t[i - 1] : t[i])) / 2; w[i] = (0.5 - 0.5 * Math.cos(2 * Math.PI * (t[i] - t[0]) / T)) * dt; sw += w[i]; mean += y[i] * w[i]; }
+  mean /= sw; for (let i = 0; i < n; i++) v[i] = (y[i] - mean) * w[i];
+  const f = [], A = [];
+  for (let fr = 0; fr <= fmax + 1e-9; fr += df) {
+    let re = 0, im = 0; const k = 2 * Math.PI * fr;
+    for (let i = 0; i < n; i++) { const a = k * (t[i] - t[0]); re += v[i] * Math.cos(a); im -= v[i] * Math.sin(a); }
+    f.push(fr); A.push(2 * Math.hypot(re, im) / sw);
+  }
+  return {f, A};
+}
+
+const ST = {good: ["✓", "Đạt"], warn: ["!", "Lệch"], bad: ["✕", "Thiếu"]};
+function renderScore() {
+  const D = S.d.datasets, NB = S.d.neurobem, all = k => D.map(d => d.check[k]), st = k => D.map(d => d.stats[k]);
+  const smp = D.filter(d => d.name !== "edge_aggressive"), edge = D.find(d => d.name === "edge_aggressive");
+  const nbR = [Math.min(...NB.map(n => n.ratio_p[0])), Math.max(...NB.map(n => n.ratio_p[1]))];
+  const cHz = [Math.min(...smp.map(d => d.stats.motor_p[0])), Math.max(...smp.map(d => d.stats.motor_p[2]))];
+  const hov = D[0].hover_hz, eHz = edge ? [edge.stats.motor_p[0], edge.stats.motor_p[2]] : cHz;
+  const ins150 = S.d.ref_real.find(r => r.level === "v40"), com150 = D.flatMap(d => d.rms_pts).filter(p => p[0] > 140 && p[0] < 160).map(p => p[1]);
+  const rows = [
+    ["Tín hiệu đo = sạch + rung + nhiễu", `sai số lớn nhất ${Math.max(...all("sum_err_acc")).toExponential(0)}`, "đúng định nghĩa", "good"],
+    ["Tần số rung bám RPM, biên độ ∝ Ω²", "đúng theo code và 9 test của repo", `INSANE: RMS ∝ RPM^1,92`, "good"],
+    ["Mật độ nhiễu trắng", `σ accel ${fmt(D[0].check.noise_sigma_acc[0], 3)} m/s²`, "BMI270 160 µg/√Hz → 0,051", "good"],
+    ["Dải RPM của 4 quỹ đạo mẫu (p1–p99)", `${fmt(cHz[0], 0)}–${fmt(cHz[1], 0)} Hz = ${fmt(cHz[0] / hov, 2)}–${fmt(cHz[1] / hov, 2)} × lúc treo`, `NeuroBEM ${fmt(nbR[0], 2)}–${fmt(nbR[1], 2)} × lúc treo`, "warn"],
+    ["Dải RPM generator làm được", edge ? `quỹ đạo thử giới hạn: ${fmt(eHz[0], 0)}–${fmt(eHz[1], 0)} Hz = ${fmt(eHz[0] / hov, 2)}–${fmt(eHz[1] / hov, 2)} × lúc treo, chạm cả mức không tải và mức tối đa` : "–", "trần cứng 1,58 × lúc treo do thrust_to_weight = 2,5; NeuroBEM lên đến 2,25 ×", "warn"],
+    ["Cơ động gắt", `mẫu: ${fmt(Math.max(...smp.map(d => d.stats.gyro_max_dps)), 0)} °/s; thử giới hạn: ${edge ? fmt(edge.stats.gyro_max_dps, 0) : "–"} °/s, ${edge ? fmt(edge.stats.acc_max_g, 2) : "–"} g`, `NeuroBEM đến ${fmt(Math.max(...NB.map(n => n.gyro_max_dps)), 0)} °/s, ${fmt(Math.max(...NB.map(n => n.acc_max_g)), 1)} g`, "warn"],
+    ["Hạ độ cao nhanh, rơi tự do", "bị bộ kiểm tra khả thi chặn khi gia tốc xuống vượt khoảng 0,9 g (lực đẩy cần đổi chiều)", "drone thật có thể cắt ga, rơi, lật", "warn"],
+    ["Động cơ lệch nhau lúc treo", `lệch ${fmt(D[0].check.motor_spread_hover_hz, 1)} Hz: rung là một sin cố định`, "drone thật luôn lệch vài Hz, có phách", "bad"],
+    ["Biên độ rung ở ~150 Hz", `${fmt(Math.min(...com150), 1)}–${fmt(Math.max(...com150), 1)} m/s² RMS`, `INSANE ${fmt(ins150.lsm, 1)} m/s²`, "warn"],
+    ["Bias, trôi bias", `trung bình nhiễu ≈ ${fmt(Math.abs(D[0].check.noise_mean_acc[2]), 4)} m/s²`, "BMI270 đến ±20 mg (0,2 m/s²)", "bad"],
+    ["Bão hòa, lượng tử, low-pass IMU", `tối đa ${fmt(Math.max(...all("acc_meas_max_g")), 1)} g; giá trị float64 liên tục`, "±16 g, 16 bit, ~740 Hz", "bad"],
+    ["Aliasing", `hài lớn nhất ${fmt(Math.max(...all("max_harmonic_hz")), 0)} Hz < Nyquist 1.000 Hz`, "cần ít nhất một ca có aliasing", "bad"],
+    ["Nền băng rộng, cộng hưởng khung", "không có", "phổ thật có nền và đỉnh cố định", "bad"],
+    ["Nhiễu loạn, độ bám quỹ đạo", `sai số bám ${fmt(Math.min(...all("track_rms_mm")), 0)}–${fmt(Math.max(...all("track_rms_mm")), 0)} mm RMS`, "gió, sụt pin, hiệu ứng mặt đất", "warn"],
+    ["Lưới thời gian, mất mẫu", `jitter ${fmt(Math.max(...all("dt_jitter")) * 1e9, 1)} ns, không mất mẫu`, "INSANE LSM9DS1 ~700 chỗ mất mẫu", "warn"],
+  ];
+  $("score").innerHTML = rows.map(([a, b, c, s]) => `<tr><td>${esc(a)}</td><td class="num">${esc(b)}</td><td>${esc(c)}</td><td><span class="st ${s}"><b>${ST[s][0]}</b>${ST[s][1]}</span></td></tr>`).join("");
+  const n = k => rows.filter(r => r[3] === k).length;
+  $("lede").innerHTML = `Generator chung mô phỏng bay 6 bậc tự do rồi cộng <b>rung động cơ</b> và <b>nhiễu trắng</b>. Phần lõi đúng: tần số rung bám RPM, biên độ ∝ Ω² khớp đo thật. Nhưng dữ liệu <b>quá sạch</b>: không có bias, bão hòa, aliasing, nền băng rộng, và 4 động cơ giống hệt nhau. Bốn quỹ đạo mẫu chỉ dùng ${fmt(cHz[0], 0)}–${fmt(cHz[1], 0)} Hz; một quỹ đạo gắt tự viết đạt ${fmt(eHz[0], 0)}–${fmt(eHz[1], 0)} Hz, nên dải hẹp phần lớn do quỹ đạo, trừ trần 1,58 × lúc treo nằm trong common.yaml. ${n("good")} tiêu chí đạt, ${n("warn")} lệch, ${n("bad")} thiếu.`;
+}
+
+function drawCompare() {
+  const Dd = S.d.dist, com = css("--com"), nb = css("--nb");
+  let F = frame($("cHz"), {xr: [40, 450], yr: [0, Math.max(...Dd.common.hz, ...Dd.neurobem.hz) * 1.1], xunit: " Hz", yfmt: v => Math.round(v * 100) + "%"});
+  steps(F, Dd.hz_edges, Dd.neurobem.hz, nb); steps(F, Dd.hz_edges, Dd.common.hz, com); F.x.restore();
+  const we = Dd.w_edges.map(v => Math.max(v, 0.5));
+  F = frame($("cW"), {xr: [Math.log10(0.5), 3], yr: [0, Math.max(...Dd.common.w, ...Dd.neurobem.w) * 1.1], xlog: true, xticks: [1, 10, 100, 1000], yfmt: v => Math.round(v * 100) + "%"});
+  steps(F, we, Dd.neurobem.w, nb); steps(F, we, Dd.common.w, com); F.x.restore();
+  const pts = S.d.datasets.flatMap(d => d.rms_pts), R = S.d.ref_real, C = S.d.ref_curve;
+  const ymax = Math.max(...R.map(r => r.lsm), ...pts.map(p => p[1]), ...Object.values(C).flat().map(p => p.rms));
+  F = frame($("cRms"), {xr: [40, 450], yr: [0, Math.ceil(ymax / 5) * 5 + 2], xunit: " Hz"});
+  ["light", "medium", "heavy"].forEach((k, i) => line(F, C[k].map(p => p.f), C[k].map(p => p.rms), css(["--s1", "--s2", "--s3"][i]), 2));
+  F.x.fillStyle = com; F.x.globalAlpha = .5;
+  for (const p of pts) { F.x.beginPath(); F.x.arc(F.X(p[0]), F.Y(p[1]), 2.5, 0, 7); F.x.fill(); }
+  F.x.globalAlpha = 1;
+  for (const r of R) { F.x.fillStyle = css("--real"); F.x.strokeStyle = css("--panel"); F.x.lineWidth = 2; F.x.beginPath(); F.x.arc(F.X(r.f1), F.Y(r.lsm), 6, 0, 7); F.x.fill(); F.x.stroke(); }
+  F.x.restore();
+}
+
+function renderChips() {
+  $("chips").innerHTML = S.d.datasets.map(d => `<button class="chip" data-v="${esc(d.name)}" aria-pressed="${d.name === S.cur}">${esc(d.name)}</button>`).join("");
+}
+function drawDataset() {
+  const D = S.d.datasets.find(d => d.name === S.cur); if (!D) return;
+  const s = D.stats, ax = "xyz"[S.axis], g = S.sensor === "gyro", u = g ? "°/s" : "m/s²", nm = g ? "Gyro" : "Accel";
+  $("figs").innerHTML = [[fmt(D.T, 1) + " s", "thời lượng"], [`${fmt(s.motor_p[0], 0)}–${fmt(s.motor_p[2], 0)} Hz`, "động cơ p1–p99"], [fmt(s.gyro_max_dps, 0) + " °/s", "xoay nhanh nhất"],
+    [fmt(s.acc_max_g, 2) + " g", "gia tốc tối đa"], [fmt(s.vib_rms_acc, 2) + " m/s²", "RMS rung accel"], [fmt(D.check.track_rms_mm, 1) + " mm", "sai số bám RMS"]]
+    .map(([b, t]) => `<div><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join("");
+  // quỹ đạo
+  const P = D.ov.p, c = $("cTraj"), [x, W, H] = prep(c), pad = 18;
+  const [xl, xh] = range([P[0]], .02), [yl, yh] = range([P[1]], .02);
+  const span = Math.max(xh - xl, yh - yl, 1), k = Math.min(W - 2 * pad, H - 2 * pad) / span;
+  const ox = (W - k * (xh - xl)) / 2, oy = (H - k * (yh - yl)) / 2, X = v => ox + (v - xl) * k, Y = v => H - oy - (v - yl) * k;
+  x.strokeStyle = css("--com"); x.lineWidth = 2.5; x.lineCap = "round"; x.beginPath();
+  P[0].forEach((v, i) => i ? x.lineTo(X(v), Y(P[1][i])) : x.moveTo(X(v), Y(P[1][i]))); x.stroke();
+  x.strokeStyle = css("--ink"); x.lineWidth = 2; x.beginPath(); x.arc(X(P[0][0]), Y(P[1][0]), 7, 0, 7); x.stroke();
+  $("nTraj").textContent = `Các đoạn: ${D.ov.seg_names.join(", ")}. Vòng tròn là điểm xuất phát.` + (xh - xl < 0.5 && yh - yl < 0.5 ? " Bộ này đứng yên tại chỗ." : "");
+  // tín hiệu
+  const j = S.axis, T = (D.ov.hz[0].length - 1) * D.ov.dt, E = D.env[S.sensor], lo = E[0][j], hi = E[1][j], tru = D.ov[S.sensor][j];
+  $("tSig").textContent = `${nm} trục ${ax} (${u})`;
+  let F = frame($("cSig"), {xr: [0, T], yr: range([lo, hi]), xunit: " s"});
+  F.x.fillStyle = css("--com"); F.x.globalAlpha = .35; F.x.beginPath();
+  lo.forEach((v, i) => i ? F.x.lineTo(F.X(i * E.dt), F.Y(v)) : F.x.moveTo(F.X(0), F.Y(v)));
+  for (let i = hi.length - 1; i >= 0; i--) F.x.lineTo(F.X(i * E.dt), F.Y(hi[i]));
+  F.x.closePath(); F.x.fill(); F.x.globalAlpha = 1;
+  line(F, tru.map((_, i) => i * D.ov.dt), tru, css("--ink"), 1.6); F.x.restore();
+  const mc = [css("--ink"), css("--com"), css("--nb"), css("--real")];
+  F = frame($("cHzT"), {xr: [0, T], yr: range(D.ov.hz), xunit: " s"});
+  D.ov.hz.forEach((h, i) => line(F, h.map((_, k2) => k2 * D.ov.dt), h, mc[i], 1.2)); F.x.restore();
+  // 0,5 s và FFT
+  const Z = D.zoom, meas = Z[S.sensor + "_meas"][j], tz = Z[S.sensor + "_true"][j], tt = meas.map((_, i) => i / Z.fs);
+  $("tZoom").textContent = `${nm} trục ${ax}: 0,5 s ở ${fmt(Z.fs, 0)} Hz`;
+  $("nZoom").textContent = `Từ ${fmt(Z.t0, 2)} s. Xanh: tín hiệu đo; đậm: tín hiệu sạch.`;
+  F = frame($("cZoom"), {xr: [0, 500], yr: range([meas, tz]), xunit: " ms"});
+  line(F, tt.map(v => v * 1000), meas, css("--com"), 1); line(F, tt.map(v => v * 1000), tz, css("--ink"), 2); F.x.restore();
+  const R = dftAmp(tt, meas, 700), amax = Math.max(...R.A.slice(20));
+  $("tFft").textContent = `Phổ biên độ FFT ${nm.toLowerCase()} trục ${ax}, 0,5 s (${u})`;
+  $("nFft").textContent = `Vạch đứt: tần số động cơ trung bình ${fmt(Z.hz_mean, 1)} Hz nhân 1, 2, 3.`;
+  F = frame($("cFft"), {xr: [0, 700], yr: [0, amax * 1.12], xunit: " Hz"});
+  F.x.setLineDash([4, 4]); F.x.strokeStyle = css("--mute"); F.x.fillStyle = css("--mute"); F.x.lineWidth = 1; F.x.font = "12px Inter, sans-serif"; F.x.textAlign = "left"; F.x.textBaseline = "top";
+  for (const kk of [1, 2, 3]) { const f = kk * Z.hz_mean; F.x.beginPath(); F.x.moveTo(F.X(f), F.m.t); F.x.lineTo(F.X(f), F.m.t + F.ph); F.x.stroke(); F.x.fillText(`${kk}×`, F.X(f) + 3, F.m.t + 2); }
+  F.x.setLineDash([]); line(F, R.f, R.A, css("--com"), 1.5); F.x.restore();
+  const idx = [...R.A.keys()].filter(i => R.f[i] > 20 && R.A[i] >= R.A[i - 1] && R.A[i] >= R.A[i + 1]).sort((a, b) => R.A[b] - R.A[a]), pk = [];
+  for (const i of idx) { if (pk.every(q => Math.abs(R.f[q] - R.f[i]) > 12)) pk.push(i); if (pk.length === 3) break; }
+  $("pk").innerHTML = pk.map((i, n) => `<span class="key">Đỉnh ${n + 1}: <b style="color:var(--ink)">${fmt(R.f[i], 1)} Hz · ${fmt(R.A[i], g ? 2 : 3)} ${esc(u)}</b></span>`).join("");
+}
+
+function drawAll() { if (S.d) { drawCompare(); drawDataset(); } }
+function seg(id, key, cast) {
+  $(id).addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    for (const x of $(id).children) x.setAttribute("aria-pressed", x === b);
+    S[key] = cast ? cast(b.dataset.v) : b.dataset.v; drawDataset();
+  });
+}
+seg("sensor", "sensor"); seg("axis", "axis", Number);
+$("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { S.cur = b.dataset.v; renderChips(); drawDataset(); } });
+const ro = new ResizeObserver(() => drawAll()); document.querySelectorAll(".fig").forEach(f => ro.observe(f));
+const mo = new MutationObserver(() => drawAll()); mo.observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+getJSON("data/review.json").then(d => { S.d = d; renderScore(); renderChips(); drawAll(); })
+  .catch(e => { $("lede").textContent = `Không tải được dữ liệu (${e.message}).`; });
+}
+</script>
