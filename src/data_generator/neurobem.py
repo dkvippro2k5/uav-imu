@@ -1,0 +1,50 @@
+"""Đọc một đoạn bay NeuroBEM (CSV đã xử lý, 400 Hz).
+
+Quy ước (đã kiểm trên dữ liệu): hệ thân FLU (x trước, y trái, z lên); quaternion x,y,z,w
+xoay thân -> quán tính; `acc` là lực riêng trong hệ thân (đứng yên đọc ~ +9,81 ở z);
+`vel` trong hệ thân; `pos` trong hệ quán tính.
+"""
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from .paths import CLEAN
+
+G = 9.81
+
+
+@dataclass
+class Flight:
+    name: str
+    t: np.ndarray      # (N,) s, bắt đầu từ 0
+    gyro: np.ndarray   # (N,3) rad/s
+    acc: np.ndarray    # (N,3) m/s^2, lực riêng
+    quat: np.ndarray   # (N,4) x,y,z,w
+    vel: np.ndarray    # (N,3) m/s, hệ thân
+    pos: np.ndarray    # (N,3) m
+    motor: np.ndarray  # (N,4) rad/s
+
+
+def load_flight(name, folder=CLEAN):
+    path = Path(folder) / f"{name}.csv"
+    if not path.exists():
+        raise FileNotFoundError(f"{path} chưa có, chạy: python -m src.data_generator.download_clean")
+    with open(path) as f:
+        cols = [c.strip() for c in f.readline().split(",")]
+    d = np.loadtxt(path, delimiter=",", skiprows=1)
+    if np.isnan(d).any():
+        raise ValueError(f"{name}: có NaN")
+
+    def get(prefix, suffixes):
+        return d[:, [cols.index(f"{prefix} {s}") for s in suffixes]]
+
+    t = d[:, cols.index("t")]
+    if abs(np.diff(t) - 0.0025).max() > 1e-4:
+        raise ValueError(f"{name}: lưới thời gian không đều 400 Hz")
+    q = get("quat", "xyzw")
+    return Flight(
+        name=name, t=t - t[0], gyro=get("ang vel", "xyz"), acc=get("acc", "xyz"),
+        quat=q / np.linalg.norm(q, axis=1, keepdims=True),
+        vel=get("vel", "xyz"), pos=get("pos", "xyz"), motor=get("mot", "1234"),
+    )
