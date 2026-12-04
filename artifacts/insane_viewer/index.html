@@ -1,0 +1,305 @@
+<title>Rung thực tế INSANE</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: báo cáo đo rung cho nhóm
+   IDEA bàn thử rung: sáu mức ga, mỗi mức một bản ghi, đọc như phiếu đo của phòng thí nghiệm
+   PICTURE đường RMS rung theo RPM với đường khớp lũy thừa, kế bên là phổ của mức đang chọn
+   COLOUR nền băng #dff1f7, mực #06222e, hồng #ff2e7e cho LSM9DS1, xanh trầm cho PX4; đêm #06222e
+   TYPE Space Grotesk 500/700 + Inter
+   LAYOUT laptop: kết luận + biểu đồ RMS trái, bảng số phải; dưới là mức ga và ba biểu đồ; điện thoại xếp chồng */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#ffffff,#0b2f3d);--ink:light-dark(#06222e,#e3f4f9);--mute:light-dark(#3e5f6c,#9dc2ce);--rule:light-dark(#c3dde6,#1e4a5a);--acc:light-dark(#e0145f,#ff5c9a);--px4:light-dark(#2f7d95,#6cc3dc);--shade:light-dark(#e8f3f7,#123a49)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,4vw,46px)}
+h2{font-size:clamp(22px,2.4vw,28px)}
+.lede{max-width:70ch;margin:10px 0 0;font-size:16px;color:var(--mute)}
+.lede b{color:var(--ink);font-weight:600}
+.top{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:16px;margin-top:18px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:14px}
+.card h3{font:600 15px Inter,sans-serif;margin:0 0 4px}
+.note{font-size:13px;color:var(--mute);margin:0}
+.fig{position:relative}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.big{height:300px}
+.mid{height:230px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font:500 14px Inter,sans-serif;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 13px;min-height:40px;cursor:pointer}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip small{font-size:12px;opacity:.75;margin-left:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{font:500 13px Inter,sans-serif;background:none;border:0;color:var(--ink);padding:7px 11px;min-height:36px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:10px;overflow:hidden;margin-top:12px}
+.figs div{background:var(--panel);padding:10px 14px}
+.figs b{display:block;font:700 clamp(19px,2vw,24px) "Space Grotesk",sans-serif;white-space:nowrap}
+.figs span{font-size:13px;color:var(--mute)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.key{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.key i{display:inline-block;width:14px;height:14px;border-radius:50%}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--rule);white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;font-size:13px;color:var(--mute)}
+tr.on td{background:var(--shade);font-weight:600}
+.scroll{overflow-x:auto}
+code{font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+@media(max-width:860px){.top,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.big{height:250px}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>Rung thực tế: tập INSANE, sáu mức ga</h1>
+  <p class="lede" id="lede">Đang tải dữ liệu…</p>
+  <div class="top">
+    <div class="card">
+      <h3>RMS rung accel (gộp 3 trục) theo tốc độ động cơ</h3>
+      <p class="note">Mỗi chấm là một mức ga, tính trên đoạn ổn định (30–70 % thời gian chạy). Đường liền là đường khớp lũy thừa cho LSM9DS1.</p>
+      <div class="fig big"><canvas id="cRms"></canvas></div>
+      <div class="row" style="margin-top:6px"><span class="key"><i style="background:var(--acc)"></i>LSM9DS1, ~893 Hz</span><span class="key"><i style="background:var(--px4)"></i>PX4 IMU, 200 Hz (đã lọc)</span></div>
+    </div>
+    <div class="card scroll">
+      <h3>Số đo từng mức</h3>
+      <p class="note">RMS accel theo trục x · y · z (m/s²). Đỉnh phổ là đỉnh accel z trên 20 Hz.</p>
+      <table><thead><tr><th>Mức</th><th>RPM</th><th>f₁ Hz</th><th>Đỉnh LSM</th><th>LSM x · y · z</th><th>PX4 z</th></tr></thead><tbody id="tbl"></tbody></table>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Xem một mức ga</h2>
+  <div class="chips" id="chips"></div>
+  <div class="row">
+    <div class="seg" id="sensor"><button data-v="lsm" aria-pressed="true">LSM9DS1</button><button data-v="px4">PX4 IMU</button></div>
+    <div class="seg" id="kind"><button data-v="acc" aria-pressed="true">Accel</button><button data-v="gyro">Gyro</button></div>
+    <div class="seg" id="axis"><button data-v="0">Trục x</button><button data-v="1">Trục y</button><button data-v="2" aria-pressed="true">Trục z</button></div>
+  </div>
+  <div class="figs" id="figs"></div>
+  <div class="card" style="margin-top:16px">
+    <h3 id="tEnv">Cả bản ghi</h3>
+    <p class="note">Dải là min–max của từng khung 100 ms. Vùng tô là đoạn ổn định dùng để tính số; động cơ chạy từ 0 đến khoảng 130 s.</p>
+    <div class="fig mid"><canvas id="cEnv"></canvas></div>
+  </div>
+  <div class="two">
+    <div class="card"><h3 id="tZoom">0,5 s mẫu gốc</h3><p class="note" id="nZoom"></p><div class="fig mid"><canvas id="cZoom"></canvas></div></div>
+    <div class="card"><h3 id="tPsd">Phổ công suất</h3><p class="note" id="nPsd"></p><div class="fig mid"><canvas id="cPsd"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3 id="tFft">Phổ biên độ FFT, cửa sổ 0,5 s</h3>
+    <p class="note" id="nFft"></p>
+    <div class="fig mid"><canvas id="cFft"></canvas></div>
+    <div class="row" id="pkFft" style="font-size:13px;color:var(--mute)"></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Về tập dữ liệu</h2>
+  <div class="two" style="margin-top:12px">
+    <div class="card scroll"><h3>File dùng trên trang (mỗi thư mục <code>v10</code> … <code>v100</code>)</h3>
+      <table><thead><tr><th>File</th><th>Tần số</th><th>Cột</th></tr></thead><tbody>
+        <tr><td><code>lsm_imu.csv</code></td><td>~893 Hz</td><td style="text-align:left"><code>t, a_x, a_y, a_z, w_x, w_y, w_z</code> (ENU)</td></tr>
+        <tr><td><code>px4_imu.csv</code></td><td>200 Hz</td><td style="text-align:left">như trên</td></tr>
+        <tr><td><code>px4_rpm.csv</code></td><td>100 Hz</td><td style="text-align:left"><code>t, motor1…motor4</code> (đã chuẩn hóa)</td></tr>
+      </tbody></table></div>
+    <div class="card"><h3>Lưu ý khi đọc</h3>
+      <p class="note">README không ghi đơn vị gyro. PX4 có vẻ là rad/s; LSM9DS1 có vẻ là °/s (lúc đứng yên đọc gần 1, quá lớn nếu là rad/s). LSM9DS1 mất mẫu khoảng 650–850 lần mỗi bản ghi; phổ tính trên các đoạn liền mạch, nội suy chỗ mất 1–2 mẫu. RealSense (<code>rs_imu.csv</code>) không đưa vào vì mốc thời gian và hệ trục khác hẳn hai cảm biến kia. Các thư mục còn có từ kế, áp suất, GPS, đo khoảng cách laser.</p>
+      <p class="note" style="margin-top:8px">Nguồn: INSANE dataset, University of Klagenfurt, Control of Networked Systems. Giấy phép BSD-2 kèm điều kiện; dùng trong học thuật phải trích dẫn tác giả.</p></div>
+  </div>
+</div></section>
+
+<script>
+{
+// Dữ liệu nhúng sẵn (bản standalone) hoặc tải qua fetch (khi chạy qua server).
+const getJSON = async p => { if (window.__DATA && p in window.__DATA) return window.__DATA[p]; const r = await fetch(p); if (!r.ok) throw new Error(r.status); return r.json(); };
+const S = {idx: null, cur: "v100", data: {}, sensor: "lsm", kind: "acc", axis: 2};
+const $ = id => document.getElementById(id);
+const probe = document.createElement("i"); probe.hidden = true; document.body.appendChild(probe);
+const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (v, d = 1) => Number.isFinite(v) ? v.toLocaleString("vi-VN", {minimumFractionDigits: d, maximumFractionDigits: d}) : "–";
+const norm3 = s => Math.hypot(s[0], s[1], s[2]);
+const unit = () => S.kind === "acc" ? "m/s²" : (S.sensor === "px4" ? "rad/s" : "°/s");
+
+function nice(lo, hi, n = 4) {
+  const span = hi - lo || 1, s0 = span / n, p = 10 ** Math.floor(Math.log10(s0));
+  const st = [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= s0), out = [];
+  for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) out.push(+v.toFixed(10));
+  return out;
+}
+function prep(c) {
+  const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  c.width = Math.max(1, r.width * d); c.height = Math.max(1, r.height * d);
+  const x = c.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, r.width, r.height);
+  return [x, r.width, r.height];
+}
+function range(arrs, pad = .06) {
+  let lo = Infinity, hi = -Infinity;
+  for (const a of arrs) for (const v of a) if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (!(hi > lo)) { lo -= 1; hi += 1; }
+  const p = (hi - lo) * pad; return [lo - p, hi + p];
+}
+
+// Trục và khung chung. o: {xr, yr, log, xunit, yfmt}
+function frame(c, o) {
+  const [x, W, H] = prep(c), m = {l: 50, r: 12, t: 8, b: 22}, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const [x0, x1] = o.xr, [y0, y1] = o.yr;
+  const X = v => m.l + (v - x0) / (x1 - x0) * pw;
+  const Y = v => m.t + (1 - ((o.log ? Math.log10(v) : v) - y0) / (y1 - y0)) * ph;
+  x.font = "12px Inter, sans-serif"; x.strokeStyle = css("--rule"); x.fillStyle = css("--mute"); x.lineWidth = 1;
+  x.textAlign = "right"; x.textBaseline = "middle";
+  const yt = o.log ? nice(y0, y1, 4).filter(Number.isInteger) : nice(y0, y1, H < 240 ? 3 : 4);
+  for (const v of yt) { const yy = m.t + (1 - (v - y0) / (y1 - y0)) * ph; x.beginPath(); x.moveTo(m.l, yy); x.lineTo(W - m.r, yy); x.stroke(); x.fillText(o.log ? "1e" + v : v.toLocaleString("vi-VN"), m.l - 6, yy); }
+  x.textAlign = "center"; x.textBaseline = "top";
+  for (const v of nice(x0, x1, Math.max(2, Math.floor(pw / 85)))) x.fillText(v.toLocaleString("vi-VN") + (o.xunit || ""), X(v), H - m.b + 4);
+  x.save(); x.beginPath(); x.rect(m.l, m.t, pw, ph); x.clip();
+  return {x, X, Y, m, pw, ph, W, H};
+}
+function line(F, xs, ys, color, w = 1.5, log = false) {
+  const {x, X, Y} = F; x.strokeStyle = color; x.lineWidth = w; x.beginPath(); let started = false;
+  for (let i = 0; i < ys.length; i++) {
+    const v = ys[i]; if (!Number.isFinite(v) || (log && !(v > 0))) { started = false; continue; }
+    started ? x.lineTo(X(xs[i]), Y(v)) : x.moveTo(X(xs[i]), Y(v)); started = true;
+  }
+  x.stroke();
+}
+
+function drawRms() {
+  const L = S.idx.levels, fit = S.idx.fit_lsm_acc, rp = L.map(l => l.rpm);
+  const lsm = L.map(l => norm3(l.lsm.std)), px4 = L.map(l => norm3(l.px4.std));
+  const F = frame($("cRms"), {xr: [0, 17000], yr: [0, Math.ceil(Math.max(...lsm) / 5) * 5 + 2], xunit: ""});
+  const xs = [], ys = []; for (let r = 2500; r <= 16500; r += 100) { xs.push(r); ys.push(Math.exp(fit.c) * r ** fit.k); }
+  line(F, xs, ys, css("--acc"), 2);
+  const dot = (r, v, col, on) => { F.x.fillStyle = col; F.x.strokeStyle = css("--panel"); F.x.lineWidth = 2; F.x.beginPath(); F.x.arc(F.X(r), F.Y(v), on ? 8 : 6, 0, 7); F.x.fill(); F.x.stroke(); };
+  L.forEach((l, i) => { dot(rp[i], px4[i], css("--px4"), l.level === S.cur); dot(rp[i], lsm[i], css("--acc"), l.level === S.cur); });
+  F.x.restore();
+  const x = F.x; x.font = "12px Inter, sans-serif"; x.fillStyle = css("--mute"); x.textAlign = "right"; x.textBaseline = "bottom";
+  x.fillText("RPM", F.W - F.m.r, F.H - F.m.b - 2);
+  x.textAlign = "left"; x.textBaseline = "top"; x.fillStyle = css("--ink"); x.font = "600 13px Inter, sans-serif";
+  x.fillText(`RMS ≈ c · RPM^${fit.k.toLocaleString("vi-VN")}`, F.m.l + 10, F.m.t + 6);
+}
+
+function renderTop() {
+  const L = S.idx.levels, k = S.idx.fit_lsm_acc.k, a = L[0], b = L[L.length - 1];
+  $("lede").innerHTML = `Drone đứng yên, chạy động cơ ở sáu mức ga từ <b>${a.rpm.toLocaleString("vi-VN")}</b> đến <b>${b.rpm.toLocaleString("vi-VN")} vòng/phút</b>, ghi bằng ba IMU. Rung accel của LSM9DS1 tăng từ <b>${fmt(norm3(a.lsm.std))}</b> lên <b>${fmt(norm3(b.lsm.std))} m/s² RMS</b>, theo khoảng <b>RPM^${k.toLocaleString("vi-VN")}</b>: gần đúng quy luật bình phương tốc độ quay. Đỉnh phổ chính nằm ở tần số quay f₁ = RPM / 60.`;
+  $("tbl").innerHTML = L.map(l => `<tr class="${l.level === S.cur ? "on" : ""}"><td>${esc(l.level)}</td><td>${l.rpm.toLocaleString("vi-VN")}</td><td>${fmt(l.f1)}</td><td>${fmt(l.lsm.peak_acc_z)}</td><td>${l.lsm.std.slice(0, 3).map(v => fmt(v)).join(" · ")}</td><td>${fmt(l.px4.std[2], 2)}</td></tr>`).join("");
+  $("chips").innerHTML = L.map(l => `<button class="chip" data-v="${esc(l.level)}" aria-pressed="${l.level === S.cur}">${esc(l.level)}<small>${l.rpm.toLocaleString("vi-VN")} rpm</small></button>`).join("");
+}
+
+function drawLevel() {
+  const D = S.data[S.cur]; if (!D) return;
+  const s = D.sensors[S.sensor], j = (S.kind === "acc" ? 0 : 3) + S.axis, ax = "xyz"[S.axis], u = unit();
+  const nm = (S.sensor === "lsm" ? "LSM9DS1" : "PX4 IMU") + (S.kind === "acc" ? " accel" : " gyro");
+  $("figs").innerHTML = [[D.rpm.toLocaleString("vi-VN"), "RPM đo"], [fmt(D.f1) + " Hz", "tần số quay f₁"], [fmt(s.fs, 0) + " Hz", "tần số mẫu"],
+    [fmt(s.std[j], S.sensor === "px4" && S.kind === "gyro" ? 3 : 2) + " " + u, `RMS ${S.kind === "acc" ? "accel" : "gyro"} ${ax}`], [s.gaps.toLocaleString("vi-VN"), "chỗ mất mẫu"]]
+    .map(([b, t]) => `<div><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join("");
+  // cả bản ghi
+  const E = s.env, lo = E.lo[j], hi = E.hi[j], ts = lo.map((_, i) => E.t0 + (i + .5) * E.dt);
+  const lo2 = lo.map((v, i) => E.ok[i] ? v : NaN), hi2 = hi.map((v, i) => E.ok[i] ? v : NaN);
+  $("tEnv").textContent = `${nm} trục ${ax} (${u}), cả bản ghi`;
+  let F = frame($("cEnv"), {xr: [ts[0], ts[ts.length - 1]], yr: range([lo2, hi2]), xunit: " s"});
+  F.x.fillStyle = css("--shade"); F.x.fillRect(F.X(D.steady[0]), F.m.t, F.X(D.steady[1]) - F.X(D.steady[0]), F.ph);
+  const col = S.sensor === "lsm" ? css("--acc") : css("--px4");
+  F.x.fillStyle = col; F.x.globalAlpha = .55; F.x.beginPath(); let open = false;
+  const flush = (i0, i1) => { if (i1 <= i0) return; F.x.moveTo(F.X(ts[i0]), F.Y(lo2[i0])); for (let i = i0; i <= i1; i++) F.x.lineTo(F.X(ts[i]), F.Y(lo2[i])); for (let i = i1; i >= i0; i--) F.x.lineTo(F.X(ts[i]), F.Y(hi2[i])); F.x.closePath(); };
+  let st = -1; for (let i = 0; i <= ts.length; i++) { const ok = i < ts.length && Number.isFinite(lo2[i]); if (ok && st < 0) st = i; if (!ok && st >= 0) { flush(st, i - 1); st = -1; } }
+  F.x.fill(); F.x.globalAlpha = 1; F.x.restore();
+  // 0,5 s mẫu gốc
+  const Z = s.zoom;
+  $("tZoom").textContent = `${nm} trục ${ax}: 0,5 s mẫu gốc`;
+  if (Z) {
+    $("nZoom").textContent = `Từ ${fmt(Z.t0, 2)} s, ${Z.t.length} mẫu. Một chu kỳ quay là ${fmt(1000 / D.f1, 1)} ms.`;
+    F = frame($("cZoom"), {xr: [0, 500], yr: range([Z.x[j]]), xunit: " ms"});
+    const tms = Z.t.map(v => v * 1000);
+    line(F, tms, Z.x[j], col, 1.2);
+    if (Z.t.length < 200) { F.x.fillStyle = col; for (let i = 0; i < tms.length; i++) { F.x.beginPath(); F.x.arc(F.X(tms[i]), F.Y(Z.x[j][i]), 2, 0, 7); F.x.fill(); } }
+    F.x.restore();
+  } else { $("nZoom").textContent = "Không có đoạn 0,5 s liền mạch."; prep($("cZoom")); }
+  // phổ
+  const P = s.psd, pv = P.p[j], fny = s.fs / 2;
+  $("tPsd").textContent = `Phổ công suất ${nm} trục ${ax}, (${u})²/Hz`;
+  const lg = pv.filter(v => v > 0).map(Math.log10), y1 = Math.ceil(Math.max(...lg)), y0 = Math.max(y1 - 7, Math.floor(Math.min(...lg)));
+  F = frame($("cPsd"), {xr: [0, fny], yr: [y0, y1], log: true, xunit: " Hz"});
+  const marks = [1, 2, 3].map(k => { const f = k * D.f1, fa = Math.abs(f - Math.round(f / s.fs) * s.fs); return {f: fa, label: `${k}×${fa !== f ? " gập" : ""}`, folded: fa !== f}; });
+  F.x.setLineDash([4, 4]); F.x.font = "12px Inter, sans-serif"; F.x.textAlign = "left"; F.x.textBaseline = "top";
+  marks.forEach((k, i) => { F.x.strokeStyle = css("--mute"); F.x.beginPath(); F.x.moveTo(F.X(k.f), F.m.t); F.x.lineTo(F.X(k.f), F.m.t + F.ph); F.x.stroke(); F.x.fillStyle = css("--mute"); F.x.fillText(k.label, F.X(k.f) + 3, F.m.t + 2 + i * 14); });
+  F.x.setLineDash([]);
+  line(F, P.f, pv, col, 1.5, true); F.x.restore();
+  drawFft(D, s, j, nm, ax, u, col);
+  const folded = marks.filter(k => k.folded).length;
+  $("nPsd").textContent = `Vạch đứt: f₁ = ${fmt(D.f1)} Hz nhân 1, 2, 3. Nyquist là ${fmt(fny, 0)} Hz` + (folded ? `, nên ${folded} bậc vượt Nyquist bị gập vào dải đo (aliasing).` : ".");
+}
+
+
+// Phổ biên độ một phía, tính DFT trực tiếp trên thời điểm mẫu thật (chấp nhận mẫu không đều, mất mẫu).
+// Cửa sổ Hann theo thời gian, mỗi mẫu có trọng số bằng khoảng thời gian nó đại diện; bước tần số 0,25 Hz.
+function dftAmp(t, y, fmax, df = 0.25) {
+  const n = t.length, T = t[n - 1] - t[0], w = new Float64Array(n), v = new Float64Array(n);
+  let sw = 0, mean = 0;
+  for (let i = 0; i < n; i++) {
+    const dt = ((i < n - 1 ? t[i + 1] : t[i]) - (i > 0 ? t[i - 1] : t[i])) / 2;
+    w[i] = (0.5 - 0.5 * Math.cos(2 * Math.PI * (t[i] - t[0]) / T)) * dt; sw += w[i]; mean += y[i] * w[i];
+  }
+  mean /= sw; for (let i = 0; i < n; i++) v[i] = (y[i] - mean) * w[i];
+  const f = [], A = [];
+  for (let fr = 0; fr <= fmax + 1e-9; fr += df) {
+    let re = 0, im = 0; const k = 2 * Math.PI * fr;
+    for (let i = 0; i < n; i++) { const a = k * (t[i] - t[0]); re += v[i] * Math.cos(a); im -= v[i] * Math.sin(a); }
+    f.push(fr); A.push(2 * Math.hypot(re, im) / sw);
+  }
+  return {f, A};
+}
+function topPeaks(R, lo, hi, n = 3) {
+  const idx = [...R.A.keys()].filter(k => R.f[k] > lo && R.f[k] < hi && R.A[k] >= R.A[k - 1] && R.A[k] >= R.A[k + 1]).sort((p, q) => R.A[q] - R.A[p]);
+  const out = []; for (const k of idx) { if (out.every(j => Math.abs(R.f[j] - R.f[k]) > 12)) out.push(k); if (out.length === n) break; }
+  return out;
+}
+
+function drawFft(D, s, j, nm, ax, u, col) {
+  const Z = s.zoom;
+  if (!Z) { $("nFft").textContent = "Không có đoạn 0,5 s liền mạch."; prep($("cFft")); $("pkFft").innerHTML = ""; return; }
+  const fny = s.fs / 2, R = dftAmp(Z.t, Z.x[j], fny), cut = R.f.length, amax = Math.max(...R.A.slice(5, cut));
+  $("tFft").textContent = `Phổ biên độ FFT ${nm} trục ${ax}, cửa sổ 0,5 s (${u})`;
+  $("nFft").textContent = `Cửa sổ Hann trên đoạn 0,5 s ở trên, tính trực tiếp trên thời điểm mẫu thật (có chỗ mất mẫu). Vạch đứt: f₁ nhân 1, 2, 3; bậc vượt Nyquist được vẽ ở vị trí gập.`;
+  const F = frame($("cFft"), {xr: [0, fny], yr: [0, amax * 1.12], xunit: " Hz"});
+  F.x.setLineDash([4, 4]); F.x.strokeStyle = css("--mute"); F.x.fillStyle = css("--mute"); F.x.lineWidth = 1; F.x.font = "12px Inter, sans-serif"; F.x.textBaseline = "top"; F.x.textAlign = "left";
+  [1, 2, 3].forEach((k, i) => { const f = k * D.f1, fa = Math.abs(f - Math.round(f / s.fs) * s.fs); F.x.beginPath(); F.x.moveTo(F.X(fa), F.m.t); F.x.lineTo(F.X(fa), F.m.t + F.ph); F.x.stroke(); F.x.fillText(`${k}×${fa !== f ? " gập" : ""}`, F.X(fa) + 3, F.m.t + 2 + i * 14); });
+  F.x.setLineDash([]);
+  line(F, R.f.slice(0, cut), R.A.slice(0, cut), col, 1.5); F.x.restore();
+  const d = S.sensor === "px4" && S.kind === "gyro" ? 4 : 2;
+  $("pkFft").innerHTML = topPeaks(R, 5, fny, 3).map((k, i) => `<span>Đỉnh ${i + 1}: <b style="color:var(--ink)">${fmt(R.f[k], 1)} Hz · ${fmt(R.A[k], d)} ${esc(u)}</b></span>`).join("");
+}
+
+function drawAll() { if (S.idx) { drawRms(); drawLevel(); } }
+
+async function select(lv) {
+  S.cur = lv; renderTop(); drawRms();
+  try {
+    if (!S.data[lv]) { S.data[lv] = await getJSON(`data/${lv}.json`); }
+    if (S.cur === lv) drawLevel();
+  } catch (e) { $("figs").innerHTML = `<div><span>Không tải được ${esc(lv)} (${esc(e.message)}).</span></div>`; }
+}
+function seg(id, key, cast) {
+  $(id).addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    for (const x of $(id).children) x.setAttribute("aria-pressed", x === b);
+    S[key] = cast ? cast(b.dataset.v) : b.dataset.v; drawLevel();
+  });
+}
+seg("sensor", "sensor"); seg("kind", "kind"); seg("axis", "axis", Number);
+$("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) select(b.dataset.v); });
+const ro = new ResizeObserver(() => drawAll()); document.querySelectorAll(".fig").forEach(f => ro.observe(f));
+const mo = new MutationObserver(() => drawAll()); mo.observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+getJSON("data/index.json").then(d => { S.idx = d; select(S.cur); })
+  .catch(e => { $("lede").textContent = `Không tải được dữ liệu (${e.message}).`; });
+}
+</script>

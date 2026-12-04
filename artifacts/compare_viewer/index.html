@@ -1,0 +1,276 @@
+<title>So sánh rung giả lập và thật</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: kiểm chứng mô hình rung cho nhóm
+   IDEA phiếu đối chiếu: mô hình đặt cạnh phép đo, cùng thước, cùng dải tần
+   PICTURE RMS rung theo tần số quay: chấm thật, ba đường giả lập
+   COLOUR nền băng #dff1f7, mực #06222e, hồng cho đo thật, ba bậc xanh cho giả lập nhẹ/vừa/nặng; đêm #06222e
+   TYPE Space Grotesk 500/700 + Inter
+   LAYOUT laptop: biểu đồ chính trái, bảng tỉ số phải; dưới là chọn mức và cặp dạng sóng + phổ; điện thoại xếp chồng */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#ffffff,#0b2f3d);--ink:light-dark(#06222e,#e3f4f9);--mute:light-dark(#3e5f6c,#9dc2ce);--rule:light-dark(#c3dde6,#1e4a5a);--real:light-dark(#e0145f,#ff5c9a);--px4:light-dark(#8a6d00,#e3c35a);--s1:light-dark(#86b6ef,#2f6fc0);--s2:light-dark(#2a78d6,#5598e7);--s3:light-dark(#104281,#b7d3f6);--shade:light-dark(#e8f3f7,#123a49)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,4vw,46px)}
+h2{font-size:clamp(22px,2.4vw,28px)}
+.lede{max-width:72ch;margin:10px 0 0;font-size:16px;color:var(--mute)}
+.lede b{color:var(--ink);font-weight:600}
+.top{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;margin-top:18px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:14px}
+.card h3{font:600 15px Inter,sans-serif;margin:0 0 4px}
+.note{font-size:13px;color:var(--mute);margin:0}
+.fig{position:relative}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.big{height:330px}
+.mid{height:230px}
+.keys{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px}
+.key{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.key i{display:inline-block;width:18px;height:3px;border-radius:2px}
+.key i.dot{width:12px;height:12px;border-radius:50%}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font:500 14px Inter,sans-serif;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 13px;min-height:40px;cursor:pointer}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip small{font-size:12px;opacity:.75;margin-left:4px}
+.chip.off{opacity:.6}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{font:500 13px Inter,sans-serif;background:none;border:0;color:var(--ink);padding:7px 11px;min-height:36px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.match{margin-top:12px;font-size:14px;color:var(--mute)}
+.match b{color:var(--ink)}
+.warn{border-left:3px solid var(--real);padding:6px 10px;background:var(--shade);border-radius:0 8px 8px 0}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--rule);white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;font-size:13px;color:var(--mute)}
+tr.on td{background:var(--shade);font-weight:600}
+td.na{color:var(--mute)}
+.scroll{overflow-x:auto}
+ul{margin:8px 0 0;padding-left:20px}
+li{margin:4px 0}
+@media(max-width:980px){.three{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.big{height:270px}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>Rung giả lập so với rung thật</h1>
+  <p class="lede" id="lede">Đang tải dữ liệu…</p>
+  <div class="top">
+    <div class="card">
+      <h3>RMS rung accel (gộp 3 trục, dải 0–440 Hz) theo tần số quay động cơ</h3>
+      <p class="note">Đường xanh: Raw giả lập từ NeuroBEM, trung vị các cửa sổ 1 s có cùng tần số động cơ. Chấm: phép đo thật INSANE ở sáu mức ga.</p>
+      <div class="fig big"><canvas id="cMain"></canvas></div>
+      <div class="keys">
+        <span class="key"><i class="dot" style="background:var(--real)"></i>INSANE LSM9DS1 (thật)</span>
+        <span class="key"><i class="dot" style="background:var(--px4)"></i>INSANE PX4, đã lọc</span>
+        <span class="key"><i style="background:var(--s1)"></i>Giả lập nhẹ</span>
+        <span class="key"><i style="background:var(--s2)"></i>Giả lập vừa</span>
+        <span class="key"><i style="background:var(--s3)"></i>Giả lập nặng</span>
+      </div>
+    </div>
+    <div class="card scroll">
+      <h3>Tỉ số thật / giả lập tại cùng tần số</h3>
+      <p class="note">RMS accel (m/s²). Tỉ số > 1 nghĩa là rung thật mạnh hơn ca giả lập đó.</p>
+      <table><thead><tr><th>Mức</th><th>f₁ Hz</th><th>Thật</th><th>÷ nhẹ</th><th>÷ vừa</th><th>÷ nặng</th></tr></thead><tbody id="tbl"></tbody></table>
+      <p class="note" style="margin-top:8px">Mức có dấu – là mức không ghép được: NeuroBEM không có đoạn bay nào giữ động cơ chậm như vậy.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Đặt cạnh nhau ở cùng tần số quay</h2>
+  <div class="chips" id="chips"></div>
+  <div class="row"><span class="note">Ca giả lập:</span>
+    <div class="seg" id="case"><button data-v="light">Nhẹ</button><button data-v="medium" aria-pressed="true">Vừa</button><button data-v="heavy">Nặng</button></div>
+  </div>
+  <div class="match" id="match"></div>
+  <div class="three">
+    <div class="card"><h3>Thật: INSANE LSM9DS1, accel z</h3><p class="note" id="nReal"></p><div class="fig mid"><canvas id="cReal"></canvas></div></div>
+    <div class="card"><h3 id="tSyn">Giả lập, accel z</h3><p class="note" id="nSyn"></p><div class="fig mid"><canvas id="cSyn"></canvas></div></div>
+    <div class="card"><h3>Phổ công suất accel z, (m/s²)²/Hz</h3><p class="note">Vạch đứt: f₁ nhân 1, 2. Cùng trục tần số đến 446 Hz (Nyquist của LSM9DS1).</p><div class="fig mid"><canvas id="cPsd"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Phổ biên độ FFT accel z, cửa sổ 0,5 s (m/s²)</h3>
+    <p class="note" id="nFft"></p>
+    <div class="fig mid"><canvas id="cFft"></canvas></div>
+    <div class="keys" id="pkFft"></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="card">
+    <h3>So sánh này công bằng đến đâu</h3>
+    <ul class="note">
+      <li><b>Cùng đại lượng:</b> phần rung của accel. Với INSANE là tín hiệu trừ trung bình lúc drone đứng yên; với giả lập là Raw trừ Clean.</li>
+      <li><b>Cùng dải tần:</b> giả lập được lọc còn 0–440 Hz cho khớp LSM9DS1 (~893 Hz). Ở INSANE, hài trên Nyquist có thể đã gập vào dải này.</li>
+      <li><b>Khác điều kiện:</b> INSANE là drone khác, đứng yên trên mặt đất, cảm biến gắn có thể không có giảm chấn; NeuroBEM là drone 5 inch đang bay. Vì vậy chỉ nên dùng để kiểm độ lớn và quy luật, không dùng làm thông số chính xác.</li>
+      <li><b>Đường giả lập phồng lên quanh 140 Hz</b> là do cộng hưởng khung ×4 mà mô hình thêm vào; dữ liệu thật không có đỉnh cố định như vậy.</li>
+    </ul>
+  </div>
+</div></section>
+
+<script>
+{
+// Dữ liệu nhúng sẵn (bản standalone) hoặc tải qua fetch (khi chạy qua server).
+const getJSON = async p => { if (window.__DATA && p in window.__DATA) return window.__DATA[p]; const r = await fetch(p); if (!r.ok) throw new Error(r.status); return r.json(); };
+const S = {d: null, lv: "v60", kase: "medium"};
+const $ = id => document.getElementById(id);
+const probe = document.createElement("i"); probe.hidden = true; document.body.appendChild(probe);
+const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (v, d = 1) => Number.isFinite(v) ? v.toLocaleString("vi-VN", {minimumFractionDigits: d, maximumFractionDigits: d}) : "–";
+const CASES = {light: ["Nhẹ", "--s1"], medium: ["Vừa", "--s2"], heavy: ["Nặng", "--s3"]};
+const ok = L => Math.abs(L.match.f_mean - L.f1) <= 0.1 * L.f1;
+
+function nice(lo, hi, n = 4) {
+  const span = hi - lo || 1, s0 = span / n, p = 10 ** Math.floor(Math.log10(s0));
+  const st = [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= s0), out = [];
+  for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) out.push(+v.toFixed(10));
+  return out;
+}
+function prep(c) {
+  const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  c.width = Math.max(1, r.width * d); c.height = Math.max(1, r.height * d);
+  const x = c.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, r.width, r.height);
+  return [x, r.width, r.height];
+}
+function frame(c, o) {
+  const [x, W, H] = prep(c), m = {l: 48, r: 12, t: 8, b: 22}, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const [x0, x1] = o.xr, [y0, y1] = o.yr;
+  const X = v => m.l + (v - x0) / (x1 - x0) * pw;
+  const Y = v => m.t + (1 - ((o.log ? Math.log10(v) : v) - y0) / (y1 - y0)) * ph;
+  x.font = "12px Inter, sans-serif"; x.strokeStyle = css("--rule"); x.fillStyle = css("--mute"); x.lineWidth = 1;
+  x.textAlign = "right"; x.textBaseline = "middle";
+  const yt = o.log ? nice(y0, y1, 4).filter(Number.isInteger) : nice(y0, y1, H < 260 ? 3 : 5);
+  for (const v of yt) { const yy = m.t + (1 - (v - y0) / (y1 - y0)) * ph; x.beginPath(); x.moveTo(m.l, yy); x.lineTo(W - m.r, yy); x.stroke(); x.fillText(o.log ? "1e" + v : v.toLocaleString("vi-VN"), m.l - 6, yy); }
+  x.textAlign = "center"; x.textBaseline = "top";
+  for (const v of nice(x0, x1, Math.max(2, Math.floor(pw / 80)))) x.fillText(v.toLocaleString("vi-VN") + (o.xunit || ""), X(v), H - m.b + 4);
+  x.save(); x.beginPath(); x.rect(m.l, m.t, pw, ph); x.clip();
+  return {x, X, Y, m, pw, ph, W, H};
+}
+function line(F, xs, ys, color, w = 1.5, log = false) {
+  const {x, X, Y} = F; x.strokeStyle = color; x.lineWidth = w; x.beginPath(); let on = false;
+  for (let i = 0; i < ys.length; i++) {
+    const v = ys[i]; if (!Number.isFinite(v) || (log && !(v > 0))) { on = false; continue; }
+    on ? x.lineTo(X(xs[i]), Y(v)) : x.moveTo(X(xs[i]), Y(v)); on = true;
+  }
+  x.stroke();
+}
+function dot(F, xv, yv, col, r = 6) { const x = F.x; x.fillStyle = col; x.strokeStyle = css("--panel"); x.lineWidth = 2; x.beginPath(); x.arc(F.X(xv), F.Y(yv), r, 0, 7); x.fill(); x.stroke(); }
+
+function drawMain() {
+  const D = S.d, ymax = Math.max(...D.real.map(r => r.lsm), ...Object.values(D.curve).flat().map(p => p.rms));
+  const F = frame($("cMain"), {xr: [40, 450], yr: [0, Math.ceil(ymax / 5) * 5 + 2], xunit: " Hz"});
+  for (const c of Object.keys(CASES)) { const P = D.curve[c]; line(F, P.map(p => p.f), P.map(p => p.rms), css(CASES[c][1]), 2.2); }
+  for (const r of D.real) { dot(F, r.f1, r.px4, css("--px4"), 5); dot(F, r.f1, r.lsm, css("--real"), r.level === S.lv ? 8 : 6); }
+  // nhãn cuối đường
+  const x = F.x; x.font = "12px Inter, sans-serif"; x.textAlign = "right"; x.textBaseline = "bottom";
+  for (const c of Object.keys(CASES)) { const P = D.curve[c], p = P[P.length - 1]; x.fillStyle = css("--ink"); x.fillText(CASES[c][0], F.X(p.f) - 2, F.Y(p.rms) - 4); }
+  x.textAlign = "left";
+  const sel = D.real.find(r => r.level === S.lv);
+  if (sel) { x.fillStyle = css("--ink"); x.fillText(`${sel.level}: ${fmt(sel.lsm)} m/s²`, F.X(sel.f1) + 10, F.Y(sel.lsm) - 6); }
+  F.x.restore();
+}
+
+function renderStatic() {
+  const D = S.d, L = D.levels.filter(ok);
+  const r = L.map(l => l.real.rms / l.syn.medium.rms), lo = Math.min(...r), hi = Math.max(...r);
+  const last = L[L.length - 1];
+  $("lede").innerHTML = `Raw của nhóm được sinh từ chuyến bay NeuroBEM cộng rung theo mô hình; INSANE là rung đo thật trên một drone khác. Ở các tần số ghép được (${L.map(l => fmt(l.f1, 0)).join(", ")} Hz), rung thật bằng <b>${fmt(lo)}–${fmt(hi)} lần ca giả lập vừa</b>. Ở ${fmt(last.f1, 0)} Hz, rung thật (${fmt(last.real.rms)} m/s²) còn <b>${last.real.rms > last.syn.heavy.rms ? "vượt" : "dưới"} ca nặng</b> (${fmt(last.syn.heavy.rms)} m/s²). Rung thật tăng đều theo tốc độ quay, còn mô hình gần như phẳng vì cộng hưởng 140 Hz kéo phần tần số thấp lên.`;
+  $("tbl").innerHTML = D.levels.map(l => {
+    const g = ok(l), c = k => g ? `<td>${fmt(l.real.rms / l.syn[k].rms, 2)}</td>` : `<td class="na">–</td>`;
+    return `<tr class="${l.level === S.lv ? "on" : ""}"><td>${esc(l.level)}</td><td>${fmt(l.f1, 0)}</td><td>${fmt(l.real.rms)}</td>${c("light")}${c("medium")}${c("heavy")}</tr>`;
+  }).join("");
+  $("chips").innerHTML = D.levels.map(l => `<button class="chip${ok(l) ? "" : " off"}" data-v="${esc(l.level)}" aria-pressed="${l.level === S.lv}">${esc(l.level)}<small>${fmt(l.f1, 0)} Hz</small></button>`).join("");
+}
+
+function drawPair() {
+  const L = S.d.levels.find(l => l.level === S.lv), Y = L.syn[S.kase], g = ok(L), M = L.match;
+  $("match").innerHTML = g
+    ? `Ghép với <b>${esc(M.flight)}</b> từ ${fmt(M.t0)} s: tần số động cơ trung bình <b>${fmt(M.f_mean)} Hz</b> (± ${fmt(M.f_spread)} Hz), so với f₁ = ${fmt(L.f1)} Hz của INSANE.`
+    : `<div class="warn">Không ghép được: đoạn NeuroBEM gần nhất có động cơ ở ${fmt(M.f_mean)} Hz, trong khi mức ${esc(L.level)} là ${fmt(L.f1)} Hz. Các biểu đồ dưới chỉ để tham khảo, không phải so sánh cùng điều kiện.</div>`;
+  const col = css(CASES[S.kase][1]);
+  // cùng thang cho hai dạng sóng
+  const rz = L.real.zoom_z, rt = L.real.zoom_t.map(v => v * 1000), fsS = S.d.syn_fs || 1600, sz = Y.zoom_z.slice(0, Math.round(0.25 * fsS)), st = sz.map((_, i) => i / fsS * 1000);
+  const n = rt.findIndex(v => v > 250), rzz = rz.slice(0, n < 0 ? rz.length : n), rtt = rt.slice(0, rzz.length);
+  const lim = Math.max(...rzz.map(Math.abs), ...sz.map(Math.abs)) * 1.08 || 1;
+  $("nReal").textContent = `0,25 s, ${rzz.length} mẫu ở ~${fmt(L.real.fs, 0)} Hz. RMS 3 trục ${fmt(L.real.rms)} m/s².`;
+  let F = frame($("cReal"), {xr: [0, 250], yr: [-lim, lim], xunit: " ms"}); line(F, rtt, rzz, css("--real"), 1.3); F.x.restore();
+  $("tSyn").textContent = `Giả lập ${CASES[S.kase][0].toLowerCase()}, accel z`;
+  $("nSyn").textContent = `0,25 s ở ${fmt(fsS, 0)} Hz, lọc còn 0–440 Hz. RMS 3 trục ${fmt(Y.rms)} m/s².`;
+  F = frame($("cSyn"), {xr: [0, 250], yr: [-lim, lim], xunit: " ms"}); line(F, st, sz, col, 1.3); F.x.restore();
+  // phổ chồng nhau
+  const all = L.real.psd_z.concat(Y.psd_z).filter(v => v > 0).map(Math.log10), y1 = Math.ceil(Math.max(...all)), y0 = Math.max(y1 - 6, Math.floor(Math.min(...all)));
+  F = frame($("cPsd"), {xr: [0, 446], yr: [y0, y1], log: true, xunit: " Hz"});
+  F.x.setLineDash([4, 4]); F.x.strokeStyle = css("--mute"); F.x.lineWidth = 1;
+  for (const k of [1, 2]) { const f = k * L.f1; if (f < 446) { F.x.beginPath(); F.x.moveTo(F.X(f), F.m.t); F.x.lineTo(F.X(f), F.m.t + F.ph); F.x.stroke(); } }
+  F.x.setLineDash([]);
+  line(F, Y.psd_f, Y.psd_z, col, 1.6, true); line(F, L.real.psd_f, L.real.psd_z, css("--real"), 1.6, true); F.x.restore();
+  drawFft();
+}
+
+
+// Phổ biên độ một phía, tính DFT trực tiếp trên thời điểm mẫu thật (chấp nhận mẫu không đều, mất mẫu).
+// Cửa sổ Hann theo thời gian, mỗi mẫu có trọng số bằng khoảng thời gian nó đại diện; bước tần số 0,25 Hz.
+function dftAmp(t, y, fmax, df = 0.25) {
+  const n = t.length, T = t[n - 1] - t[0], w = new Float64Array(n), v = new Float64Array(n);
+  let sw = 0, mean = 0;
+  for (let i = 0; i < n; i++) {
+    const dt = ((i < n - 1 ? t[i + 1] : t[i]) - (i > 0 ? t[i - 1] : t[i])) / 2;
+    w[i] = (0.5 - 0.5 * Math.cos(2 * Math.PI * (t[i] - t[0]) / T)) * dt; sw += w[i]; mean += y[i] * w[i];
+  }
+  mean /= sw; for (let i = 0; i < n; i++) v[i] = (y[i] - mean) * w[i];
+  const f = [], A = [];
+  for (let fr = 0; fr <= fmax + 1e-9; fr += df) {
+    let re = 0, im = 0; const k = 2 * Math.PI * fr;
+    for (let i = 0; i < n; i++) { const a = k * (t[i] - t[0]); re += v[i] * Math.cos(a); im -= v[i] * Math.sin(a); }
+    f.push(fr); A.push(2 * Math.hypot(re, im) / sw);
+  }
+  return {f, A};
+}
+function topPeaks(R, lo, hi, n = 3) {
+  const idx = [...R.A.keys()].filter(k => R.f[k] > lo && R.f[k] < hi && R.A[k] >= R.A[k - 1] && R.A[k] >= R.A[k + 1]).sort((p, q) => R.A[q] - R.A[p]);
+  const out = []; for (const k of idx) { if (out.every(j => Math.abs(R.f[j] - R.f[k]) > 12)) out.push(k); if (out.length === n) break; }
+  return out;
+}
+
+function drawFft() {
+  const L = S.d.levels.find(l => l.level === S.lv), Y = L.syn[S.kase], col = css(CASES[S.kase][1]), real = css("--real");
+  const fmax = 446, R = dftAmp(L.real.zoom_t, L.real.zoom_z, fmax), G = dftAmp(Y.zoom_z.map((_, i) => i / (S.d.syn_fs || 1600)), Y.zoom_z, fmax);
+  const rc = R.f.length, gc = G.f.length, amax = Math.max(...R.A.slice(5, rc), ...G.A.slice(5, gc));
+  $("nFft").textContent = `Hồng: INSANE LSM9DS1 (~${fmt(L.real.fs, 0)} Hz, tính trên thời điểm mẫu thật nên không bị ảnh hưởng bởi chỗ mất mẫu). Xanh: giả lập ${CASES[S.kase][0].toLowerCase()} (${fmt(S.d.syn_fs || 1600, 0)} Hz, lọc 0–440 Hz). Vạch đứt: f₁ = ${fmt(L.f1)} Hz nhân 1, 2, 3.`;
+  const F = frame($("cFft"), {xr: [0, fmax], yr: [0, amax * 1.12], xunit: " Hz"});
+  F.x.setLineDash([4, 4]); F.x.strokeStyle = css("--mute"); F.x.fillStyle = css("--mute"); F.x.lineWidth = 1; F.x.font = "12px Inter, sans-serif"; F.x.textBaseline = "top"; F.x.textAlign = "left";
+  for (const k of [1, 2, 3]) { const f = k * L.f1; if (f < fmax) { F.x.beginPath(); F.x.moveTo(F.X(f), F.m.t); F.x.lineTo(F.X(f), F.m.t + F.ph); F.x.stroke(); F.x.fillText(`${k}×`, F.X(f) + 3, F.m.t + 2); } }
+  F.x.setLineDash([]);
+  line(F, G.f.slice(0, gc), G.A.slice(0, gc), col, 1.5); line(F, R.f.slice(0, rc), R.A.slice(0, rc), real, 1.5); F.x.restore();
+  const pr = topPeaks(R, 20, fmax, 2), pg = topPeaks(G, 20, fmax, 2);
+  $("pkFft").innerHTML = pr.map((k, i) => `<span class="key"><i class="dot" style="background:var(--real)"></i>Thật, đỉnh ${i + 1}: <b>${fmt(R.f[k], 0)} Hz · ${fmt(R.A[k], 2)} m/s²</b></span>`).join("")
+    + pg.map((k, i) => `<span class="key"><i class="dot" style="background:var(${CASES[S.kase][1]})"></i>Giả lập, đỉnh ${i + 1}: <b>${fmt(G.f[k], 0)} Hz · ${fmt(G.A[k], 2)} m/s²</b></span>`).join("");
+}
+
+function drawAll() { if (S.d) { drawMain(); drawPair(); } }
+function select(lv) { S.lv = lv; renderStatic(); drawAll(); }
+$("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) select(b.dataset.v); });
+$("case").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  for (const x of $("case").children) x.setAttribute("aria-pressed", x === b);
+  S.kase = b.dataset.v; drawPair();
+});
+const ro = new ResizeObserver(() => drawAll()); document.querySelectorAll(".fig").forEach(f => ro.observe(f));
+const mo = new MutationObserver(() => drawAll()); mo.observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+getJSON("data/compare.json").then(d => { S.d = d; select(S.lv); })
+  .catch(e => { $("lede").textContent = `Không tải được dữ liệu (${e.message}).`; });
+}
+</script>
