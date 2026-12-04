@@ -1,0 +1,3 @@
+# Giữ LF cho các file mà công cụ đọc theo từng byte: sha256sum -c và git apply sẽ lỗi nếu bị đổi sang CRLF
+*.sha256 text eol=lf
+*.patch  text eol=lf
