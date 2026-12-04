@@ -1,0 +1,41 @@
+# Dữ liệu: chỉ commit README và MANIFEST, không commit file dữ liệu
+data/clean/*
+!data/clean/README.md
+data/baseline/*.npz
+data/baseline/*/
+data/advanced/*/
+data/tests/*
+!data/tests/README.md
+submissions/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Bí mật và file môi trường
+.env
+*.pem
+*.key
+
+# File tạm
+tmp/
+temp/
+*.tmp
+*.part
+
+# Dữ liệu trang trực quan (sinh từ NeuroBEM, ~8 MB)
+artifacts/data_viewer/data/
+artifacts/insane_viewer/data/
+artifacts/compare_viewer/data/
+artifacts/*_viewer.html
+artifacts/common_review/data/
+artifacts/common_review.html

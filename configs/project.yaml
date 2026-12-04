@@ -1,0 +1,24 @@
+project:
+  name: "DSP Challenge"
+  group_id: "TODO"
+  topic: "UAV IMU Vibration Suppression"
+  interface_version: "0.2.0"
+  data_format: "UAV-IMU-COMMON 1.0.0 (https://github.com/tktran05/UAV-IMU-COMMON, commit c470593)"
+
+runtime:
+  language: "Python >= 3.10 (numpy, scipy, matplotlib, pyyaml)"
+  entrypoint: "src/algorithm/run.py"        # chưa có
+  command: "python -m src.algorithm.run --method <tên> --data <thư mục dữ liệu> --out submissions/<nhóm>"
+  max_runtime_seconds: null
+
+data:
+  sampling_rate_hz: 2000                    # một trục thời gian cho gyro và accel; ca medium_alias: 1000
+  units: "SI: rad/s (gyro), m/s^2 (accel, lực riêng), s; hệ trục thân FLU"
+  baseline_generator_command: "python -m src.data_generator.generate --config configs/traj/<tên>.yaml --out <repo này>/data/baseline/<tên>   # chạy trong repo UAV-IMU-COMMON"
+  advanced_generator_command: "python -m src.data_generator.make_data"
+  advanced_cases: ["light", "medium", "heavy", "medium_alias", "heavy_sat"]
+
+evaluation:
+  command: "python -m src.evaluator.score --submission submissions/<nhóm> --data <thư mục dữ liệu>"   # chưa có
+  primary_metric: "M1: RMS sai số gyro trong dải 0-80 Hz, với M2 (độ trễ) <= 3 ms"
+  higher_is_better: false
