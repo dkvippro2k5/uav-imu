@@ -1,15 +1,15 @@
-"""Ghi và đọc dữ liệu nhóm theo định dạng của generator chung UAV-IMU-COMMON (v1.0.0).
+"""Write and read team data in the format of the common generator UAV-IMU-COMMON (v1.0.0).
 
-Mỗi bộ dữ liệu là một cặp file:
-  <prefix>_input.npz : t, gyro_meas, acc_meas, motor_speed, meta     (thuật toán chỉ được đọc file này)
+Each dataset is a pair of files:
+  <prefix>_input.npz : t, gyro_meas, acc_meas, motor_speed, meta     (the only file an algorithm may read)
   <prefix>_truth.npz : t, gyro_true, acc_true, gyro_vib, acc_vib, gyro_noise, acc_noise,
                        p, v, q, p_ref, yaw_ref, seg_id, seg_names, meta
-                       + gyro_bias, acc_bias (khóa thêm của nhóm)
+                       + gyro_bias, acc_bias (extra team keys)
 
-Quy ước giống COMMON: hệ thân FLU, đơn vị SI, float64, q = [w, x, y, z] (thân -> quán tính), v trong hệ
-quán tính, thứ tự động cơ 1 trước-trái, 2 trước-phải, 3 sau-phải, 4 sau-trái. Luôn đúng:
-meas = true + vib + noise. Khác COMMON: *_noise là toàn bộ phần còn lại (nhiễu trắng, bias, ảnh hưởng của
-low-pass trong IMU, lượng tử, bão hòa); p_ref = p và chỉ có một đoạn (dữ liệu bay thật, không có quỹ đạo đặt).
+Conventions as in COMMON: body frame FLU, SI units, float64, q = [w, x, y, z] (body -> world), v in the world
+frame, motor order 1 front-left, 2 front-right, 3 rear-right, 4 rear-left. Always true:
+meas = true + vib + noise. Unlike COMMON: *_noise is everything else (white noise, bias, effect of the
+on-chip low-pass, quantization, clipping); p_ref = p and a single segment (real flight, no reference trajectory).
 """
 import json
 from pathlib import Path
@@ -18,9 +18,9 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.spatial.transform import Rotation, Slerp
 
-FORMAT_VERSION = "1.0.0"  # phiên bản định dạng COMMON mà file tuân theo
+FORMAT_VERSION = "1.0.0"  # COMMON format version the files follow
 DATA_VERSION = "uav-imu-advanced 0.2.0"
-# NeuroBEM: mot1 sau-phải, mot2 trước-phải, mot3 sau-trái, mot4 trước-trái -> thứ tự COMMON
+# NeuroBEM: mot1 rear-right, mot2 front-right, mot3 rear-left, mot4 front-left -> COMMON order
 NEUROBEM_TO_COMMON = [3, 1, 0, 2]
 NOISE_NOTE = ("residual meas - true - vib: white noise + bias (constant + drift), both after the on-chip low-pass, "
               "+ low-pass lag on the true motion + 16-bit quantization + range clipping; "
@@ -28,27 +28,27 @@ NOISE_NOTE = ("residual meas - true - vib: white noise + bias (constant + drift)
 
 
 def to_common(out, flight, case, group, desc=""):
-    """Chuyển kết quả generator.generate() sang (input, truth, meta) theo định dạng COMMON."""
+    """Convert the result of generator.generate() into (input, truth, meta) in the COMMON format."""
     t = np.asarray(out["t_gyro"], float)
     if not np.array_equal(t, out["t_acc"]):
-        raise ValueError("gyro và accel phải cùng trục thời gian để ghi theo định dạng COMMON")
+        raise ValueError("gyro and accel must share one time base to be written in the COMMON format")
     fs = float(round(1 / np.median(np.diff(t))))
     motor = np.asarray(out["motor_gyro"], float)[:, NEUROBEM_TO_COMMON]
-    # quỹ đạo thật của chuyến bay, nội suy về các thời điểm mẫu
+    # true trajectory of the flight, interpolated to the sample instants
     rot = Rotation.from_quat(flight.quat)                      # NeuroBEM: x, y, z, w
-    v_world = rot.apply(flight.vel)                            # vel của NeuroBEM ở hệ thân
+    v_world = rot.apply(flight.vel)                            # NeuroBEM vel is in the body frame
     q = Slerp(flight.t, rot)(np.clip(t, flight.t[0], flight.t[-1]))
     qxyzw = q.as_quat()
     qwxyz = np.column_stack([qxyzw[:, 3], qxyzw[:, :3]])
     p = CubicSpline(flight.t, flight.pos)(t)
     v = CubicSpline(flight.t, v_world)(t)
     yaw = q.as_euler("ZYX")[:, 0]
-    hover_hz = float(np.median(motor[t < 1.0]) / 2 / np.pi)  # mọi đoạn bay NeuroBEM bắt đầu bằng treo
+    hover_hz = float(np.median(motor[t < 1.0]) / 2 / np.pi)  # every NeuroBEM segment starts with a hover
 
     inp = {"t": t, "gyro_meas": np.asarray(out["gyro_meas"], float), "acc_meas": np.asarray(out["acc_meas"], float),
            "motor_speed": motor}
     truth = {"t": t, "p": p, "v": v, "q": qwxyz, "p_ref": p, "yaw_ref": yaw,
-             "seg_id": np.zeros(len(t), int), "seg_names": np.array([f"0:{desc or flight.name}"])}  # dạng "<số>:<loại>" như COMMON
+             "seg_id": np.zeros(len(t), int), "seg_names": np.array([f"0:{desc or flight.name}"])}  # "<index>:<type>" as in COMMON
     for s in ("gyro", "acc"):
         true, vib = np.asarray(out[f"{s}_true"], float), np.asarray(out[f"{s}_vib"], float)
         truth[f"{s}_true"], truth[f"{s}_vib"] = true, vib
@@ -63,7 +63,7 @@ def to_common(out, flight, case, group, desc=""):
         "units": {"t": "s", "gyro": "rad/s", "acc": "m/s^2 (specific force, incl. gravity)", "motor_speed": "rad/s"},
         "trajectory": {"source": "NeuroBEM processed_data (Bauersfeld et al., RSS 2021)", "flight": flight.name,
                        "description": desc},
-        # cùng cấu trúc với common.yaml của COMMON ở các trường mà công cụ của COMMON đọc
+        # same structure as COMMON's common.yaml for the fields COMMON tools read
         # (plot_signals, viewer): drone.hover_rotor_hz, sensor_noise.*_density
         "common": {"version": DATA_VERSION, "sampling": {"fs_hz": fs},
                    "drone": {"hover_rotor_hz": hover_hz, "airframe": "NeuroBEM quadrotor (hover estimated from the first 1 s)"},
@@ -89,7 +89,7 @@ def save_pair(prefix, inp, truth, meta):
 
 
 def load_pair(prefix):
-    """Đọc cả hai file, trả về một dict (khóa input + truth, meta đã giải JSON)."""
+    """Read both files and return one dict (input + truth keys, meta decoded from JSON)."""
     prefix = Path(prefix)
     d = {}
     for part in ("truth", "input"):

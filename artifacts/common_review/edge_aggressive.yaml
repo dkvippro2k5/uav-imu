@@ -1,4 +1,4 @@
-# Quỹ đạo thử giới hạn: leo gấp, hạ nhanh gần ga tối thiểu, chạy ngang gắt, vòng tròn nhỏ nghiêng lớn.
+# Stress-test trajectory: steep climb, fast descent near minimum throttle, sharp lateral dash, tight high-tilt circle.
 name: edge_aggressive
 seed: 7
 start: [0, 0, 1.0]

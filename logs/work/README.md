@@ -1,3 +1,3 @@
-# Nhật ký làm việc
+# Work logs
 
-Mỗi thành viên ghi theo ngày hoặc theo buổi làm việc. Tập trung vào quyết định, thí nghiệm, kết quả và bài học; không cần ghi mọi thao tác nhỏ. Đặt tên `worklog-YYYY-MM-DD.md`, theo mẫu trong thư mục này.
+Each member logs per day or per work session. Focus on decisions, experiments, results and lessons; there is no need to record every small step. Name files `worklog-YYYY-MM-DD.md`, following the template in this folder.

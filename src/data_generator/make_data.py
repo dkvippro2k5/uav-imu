@@ -1,9 +1,9 @@
-"""Sinh dữ liệu nhóm (từ NeuroBEM) cho mọi đoạn bay và mọi ca, theo định dạng UAV-IMU-COMMON.
+"""Generate team data (from NeuroBEM) for every segment and every case, in the UAV-IMU-COMMON format.
 
     python -m src.data_generator.make_data
 
-Ghi data/advanced/<ca>/<đoạn bay>_input.npz và _truth.npz, data/advanced/MANIFEST.sha256,
-và bảng tóm tắt artifacts/raw_check/raw_summary.csv.
+Writes data/advanced/<case>/<segment>_input.npz and _truth.npz, data/advanced/MANIFEST.sha256,
+and the summary table artifacts/raw_check/raw_summary.csv.
 """
 import csv
 import hashlib
@@ -27,9 +27,9 @@ DESC = {
 
 
 def inband_error(d, sensor, band=80.0):
-    """Sai số trong dải 0-band Hz, đã trừ bias thật: RMS (3 trục gộp) và trung bình từng trục.
+    """Error in the 0-band Hz range, true bias removed: RMS (3 axes pooled) and per-axis mean.
 
-    Dùng lọc pha không vì đây là thước đo offline, không phải bộ lọc của bài.
+    Zero-phase filtering is used because this is an offline measure, not a filter under test.
     """
     fs = d["meta"]["fs"]
     e = d[f"{sensor}_meas"] - d[f"{sensor}_true"] - d[f"{sensor}_bias"]
@@ -39,7 +39,7 @@ def inband_error(d, sensor, band=80.0):
 
 
 def write_manifest(root):
-    """MANIFEST.sha256 theo định dạng sha256sum; kiểm: cd <thư mục> && sha256sum -c MANIFEST.sha256"""
+    """MANIFEST.sha256 in sha256sum format; check: cd <folder> && sha256sum -c MANIFEST.sha256"""
     lines = []
     for p in sorted(root.glob("*/*.npz")):
         h = hashlib.sha256(p.read_bytes()).hexdigest()

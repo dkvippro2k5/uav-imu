@@ -1,4 +1,4 @@
-# Dữ liệu: chỉ commit README và MANIFEST, không commit file dữ liệu
+# Data: commit only README and MANIFEST, never data files
 data/clean/*
 !data/clean/README.md
 data/baseline/*.npz
@@ -21,18 +21,18 @@ venv/
 .DS_Store
 Thumbs.db
 
-# Bí mật và file môi trường
+# Secrets and environment files
 .env
 *.pem
 *.key
 
-# File tạm
+# Temporary files
 tmp/
 temp/
 *.tmp
 *.part
 
-# Dữ liệu trang trực quan (sinh từ NeuroBEM, ~8 MB)
+# Viewer page data (generated from NeuroBEM, ~8 MB)
 artifacts/data_viewer/data/
 artifacts/insane_viewer/data/
 artifacts/compare_viewer/data/

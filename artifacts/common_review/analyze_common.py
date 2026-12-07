@@ -1,10 +1,10 @@
-"""Phân tích dữ liệu của generator chung (repo UAV-IMU-COMMON) và so với NeuroBEM, INSANE.
+"""Analyse data from the common generator (UAV-IMU-COMMON repository) and compare with NeuroBEM and INSANE.
 
-    python artifacts/common_review/analyze_common.py <thư mục data/baseline của repo COMMON>
+    python artifacts/common_review/analyze_common.py <data/baseline folder of the COMMON repository>
 
-Đọc <tên>_input.npz và <tên>_truth.npz (hover, line, circle, demo), dữ liệu Clean NeuroBEM của repo này,
-và artifacts/compare_viewer/data/compare.json (RMS giả lập NeuroBEM và đo thật INSANE).
-Ghi artifacts/common_review/data/review.json và in bảng tóm tắt.
+Reads <name>_input.npz and <name>_truth.npz (hover, line, circle, demo), the NeuroBEM Clean data of this repository,
+and artifacts/compare_viewer/data/compare.json (simulated NeuroBEM RMS and measured INSANE RMS).
+Writes artifacts/common_review/data/review.json and prints a summary table.
 """
 import json
 import sys
@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT))
 from src.data_generator.download_clean import EVAL, TUNE  # noqa: E402
 from src.data_generator.neurobem import load_flight  # noqa: E402
 
-NAMES = ["hover", "line", "circle", "demo", "edge_aggressive"]  # edge_aggressive: quỹ đạo thử giới hạn do nhóm viết
+NAMES = ["hover", "line", "circle", "demo", "edge_aggressive"]  # edge_aggressive: stress-test trajectory written by the team
 OUT = ROOT / "artifacts" / "common_review" / "data"
 R2D = 180 / np.pi
 BAND = 440.0
@@ -50,7 +50,7 @@ def analyze(src, name):
     hz = I["motor_speed"] / 2 / np.pi
     gt, at = T["gyro_true"], T["acc_true"]
     res = {"name": name, "hover_hz": meta["common"]["drone"]["hover_rotor_hz"], "fs": fs, "T": float(t[-1]), "version": meta["version"], "seed": meta["seed"]}
-    # tính nhất quán
+    # consistency
     res["check"] = {
         "sum_err_gyro": float(np.abs(I["gyro_meas"] - gt - T["gyro_vib"] - T["gyro_noise"]).max()),
         "sum_err_acc": float(np.abs(I["acc_meas"] - at - T["acc_vib"] - T["acc_noise"]).max()),
@@ -73,7 +73,7 @@ def analyze(src, name):
         "vib_rms_gyro_dps": float(np.sqrt(np.sum(T["gyro_vib"].var(0))) * R2D),
         "vib_rms_acc": float(np.sqrt(np.sum(T["acc_vib"].var(0)))),
     }
-    # RMS (vib + noise, 0–440 Hz) theo tần số động cơ, cửa sổ 1 s, cho biểu đồ chung
+    # RMS (vib + noise, 0–440 Hz) versus motor frequency, 1 s windows, for the shared chart
     sos = signal.butter(6, BAND, fs=fs, output="sos")
     e = signal.sosfiltfilt(sos, T["acc_vib"] + T["acc_noise"], axis=0)
     pts = []
@@ -81,7 +81,7 @@ def analyze(src, name):
         m = (t >= s) & (t < s + 1)
         pts.append([round(float(hz[m].mean()), 1), round(float(np.sqrt(np.sum(e[m].var(0)))), 3)])
     res["rms_pts"] = pts
-    # dữ liệu hiển thị: 100 Hz cho tổng quan, đường bao 20 ms cho meas
+    # display data: 100 Hz for the overview, 20 ms envelope for meas
     d = int(fs / 100)
     lo, hi = envelope(I["gyro_meas"] * R2D, int(fs / 50))
     alo, ahi = envelope(I["acc_meas"], int(fs / 50))
@@ -89,7 +89,7 @@ def analyze(src, name):
                  "hz": r(hz[::d].T, 1), "seg": T["seg_id"][::d].astype(int).tolist(),
                  "seg_names": [str(s) for s in T["seg_names"]]}
     res["env"] = {"dt": 1 / 50, "gyro": [r(lo, 1), r(hi, 1)], "acc": [r(alo, 2), r(ahi, 2)]}
-    # cửa sổ 0,5 s quanh lúc |gyro_true| lớn nhất (hover: giữa bản ghi)
+    # 0.5 s window around the largest |gyro_true| (hover: middle of the record)
     gn = signal.savgol_filter(np.linalg.norm(gt, axis=1), 401, 2)
     c = int(np.argmax(gn)) if gn.max() > 0.05 else len(t) // 2
     c = int(np.clip(c, fs // 4, len(t) - fs // 4 - 1))
@@ -112,20 +112,20 @@ def main(src):
         res, hz, w, a = analyze(src, n)
         out.append(res)
         hz_all.append(hz); a_all.append(a)
-        if n != "hover":  # 20 s toàn số 0 sẽ lấn át phân bố tốc độ xoay
+        if n != "hover":  # 20 s of zeros would dominate the rotation-rate distribution
             w_all.append(w)
         c, s = res["check"], res["stats"]
         print(f"{n:7s} T {res['T']:5.1f}s  motor {s['motor_p']} Hz  spread95 {s['motor_spread_p95']:.1f}  "
               f"gyro max {s['gyro_max_dps']:.0f} dps  acc max {s['acc_max_g']:.2f} g  vib rms acc {s['vib_rms_acc']:.2f}  "
               f"sum_err {c['sum_err_acc']:.1e}  3*fmax {c['max_harmonic_hz']:.0f}/{c['nyquist']:.0f}  "
               f"acc max {c['acc_meas_max_g']:.2f} g  uniq {c['acc_unique_frac']:.3f}  track {c['track_rms_mm']:.1f} mm")
-    # NeuroBEM: cùng thống kê trên 8 đoạn bay
+    # NeuroBEM: same statistics over 8 segments
     nb_hz, nb_w, nb_a, nb = [], [], [], []
     for n in TUNE + EVAL:
         fl = load_flight(n)
         h = fl.motor / 2 / np.pi
         nb_hz.append(h.ravel()); nb_w.append(np.abs(fl.gyro).ravel() * R2D); nb_a.append(np.linalg.norm(fl.acc, axis=1) / 9.81)
-        hov = float(np.median(h[: 400]))  # 1 s đầu mọi đoạn bay là treo
+        hov = float(np.median(h[: 400]))  # the first 1 s of every segment is hover
         nb.append({"name": n, "hover_hz": round(hov, 1), "ratio_p": r(np.percentile(h, [1, 99]) / hov, 2), "motor_p": r(np.percentile(h, [1, 50, 99]), 1),
                    "motor_spread_p95": float(np.percentile(np.ptp(h, axis=1), 95)),
                    "dhz_dt_p99": float(np.percentile(np.abs(np.gradient(h.mean(1), fl.t)), 99)),

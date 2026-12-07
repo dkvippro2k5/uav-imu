@@ -1,3 +1,3 @@
-# Slide
+# Slides
 
-Đặt slide trình bày và bản PDF xuất ra (nếu có) ở đây.
+Put presentation slides and their exported PDF (if any) here.

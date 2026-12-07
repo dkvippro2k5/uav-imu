@@ -1,13 +1,13 @@
-# Nhật ký làm việc — YYYY-MM-DD
+# Work log — YYYY-MM-DD
 
-- Người thực hiện:
-- Thời lượng:
-- Mục tiêu:
+- Author:
+- Duration:
+- Goal:
 
-## Đã thử
+## Tried
 
-## Kết quả
+## Results
 
-## Vấn đề / lỗi
+## Problems / bugs
 
-## Quyết định tiếp theo
+## Next decisions

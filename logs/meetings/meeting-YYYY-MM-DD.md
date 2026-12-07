@@ -1,14 +1,14 @@
-# Biên bản họp — YYYY-MM-DD
+# Meeting minutes — YYYY-MM-DD
 
-- Người tham dự:
-- Mục tiêu buổi họp:
+- Attendees:
+- Goal of the meeting:
 
-## Thảo luận
+## Discussion
 
-## Quyết định
+## Decisions
 
-## Việc cần làm
+## Action items
 
-| Việc | Người phụ trách | Hạn |
+| Item | Owner | Due |
 |---|---|---|
 |  |  |  |

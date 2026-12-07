@@ -1,9 +1,9 @@
-"""Xuất dữ liệu gọn từ tập INSANE "Vibration Analysis" cho trang artifacts/insane_viewer/.
+"""Export compact data from the INSANE "Vibration Analysis" set for the page artifacts/insane_viewer/.
 
-    python -I export_insane.py <thư mục insane_vibration_analysis_sensor_data> <thư mục ra>
+    python -I export_insane.py <insane_vibration_analysis_sensor_data folder> <output folder>
 
-Nguồn: INSANE dataset, University of Klagenfurt (CNS), BSD-2 kèm điều kiện; dùng trong học thuật phải trích dẫn.
-Chỉ dùng numpy/scipy, không import gì từ thư mục dữ liệu.
+Source: INSANE dataset, University of Klagenfurt (CNS), BSD-2 with conditions; academic use must cite it.
+Uses only numpy/scipy, imports nothing from the data folder.
 """
 import json
 import sys
@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 from scipy import signal
 
-LEVELS = {"v10": 3560, "v20": 5605, "v40": 9000, "v60": 11800, "v80": 14000, "v100": 15500}  # RPM đo, theo README
+LEVELS = {"v10": 3560, "v20": 5605, "v40": 9000, "v60": 11800, "v80": 14000, "v100": 15500}  # measured RPM, from the README
 SENSORS = {"lsm": "lsm_imu", "px4": "px4_imu"}
 
 
@@ -21,19 +21,19 @@ def load(path):
 
 
 def chunks(t, gap):
-    """Các đoạn chỉ số liên tục, không có khoảng hở > gap."""
+    """Runs of consecutive indices with no gap > gap."""
     cut = np.where(np.diff(t) > gap)[0] + 1
     return np.split(np.arange(len(t)), cut)
 
 
 def uniform(t, x, fs):
-    """Nội suy tuyến tính lên lưới đều fs bên trong một đoạn (lấp chỗ mất 1–2 mẫu)."""
+    """Linear interpolation onto a uniform fs grid within a run (fills 1–2 missing samples)."""
     tu = np.arange(t[0], t[-1], 1 / fs)
     return tu, np.stack([np.interp(tu, t, x[:, j]) for j in range(x.shape[1])], 1)
 
 
 def welch_gapfree(t, x, fs, nper):
-    """Welch trung bình trên các đoạn, cắt ở chỗ hở > 3 bước mẫu, nội suy lên lưới đều."""
+    """Welch averaged over runs, split at gaps > 3 sample steps, interpolated onto a uniform grid."""
     acc, n, f = None, 0, None
     for idx in chunks(t, 3 / fs):
         if len(idx) < nper:
@@ -46,7 +46,7 @@ def welch_gapfree(t, x, fs, nper):
         acc = p * k if acc is None else acc + p * k
         n += k
     if f is None:
-        raise ValueError("không có đoạn đủ dài để tính phổ")
+        raise ValueError("no run long enough for a spectrum")
     return f, acc / n
 
 
@@ -66,7 +66,7 @@ def main(src, out):
     for lv, rpm_meas in LEVELS.items():
         rpm = load(src / lv / "px4_rpm.csv")
         t0, t1 = rpm[0, 0], rpm[-1, 0]
-        a, b = t0 + 0.3 * (t1 - t0), t0 + 0.7 * (t1 - t0)  # đoạn ổn định để thống kê
+        a, b = t0 + 0.3 * (t1 - t0), t0 + 0.7 * (t1 - t0)  # steady stretch for statistics
         res = {"level": lv, "rpm": rpm_meas, "f1": round(rpm_meas / 60, 1),
                "rpm_norm": int(np.median(rpm[:, 1:])), "steady": [round(a - t0, 1), round(b - t0, 1)],
                "sensors": {}}
@@ -77,7 +77,7 @@ def main(src, out):
             fs = float(1 / np.median(np.diff(t)))
             gaps = int(np.sum(np.diff(t) > 3 / fs))
             x = d[:, 1:7]
-            # đường bao 100 ms trên toàn bộ bản ghi
+            # 100 ms envelope over the whole record
             edges = np.arange(np.floor(t[0] * 10) / 10, t[-1] + 0.1, 0.1)
             bi = np.digitize(t, edges) - 1
             lo = np.full((len(edges) - 1, 6), np.nan); hi = lo.copy()
@@ -86,12 +86,12 @@ def main(src, out):
                 if m.any():
                     lo[k], hi[k] = x[m].min(0), x[m].max(0)
             ok = ~np.isnan(lo[:, 0])
-            # thống kê và phổ trên đoạn ổn định
+            # statistics and spectrum on the steady stretch
             m = (t > a - t0) & (t < b - t0)
             std = x[m].std(0)
             nper = 512 if key == "lsm" else 256
             f, p = welch_gapfree(t[m], x[m] - x[m].mean(0), fs, nper)
-            # cửa sổ 0,5 s đầu tiên trong đoạn ổn định không có chỗ hở > 3 bước mẫu (giữ mẫu gốc, không nội suy)
+            # first 0.5 s window in the steady stretch with no gap > 3 sample steps (raw samples, no interpolation)
             tm, xm = t[m], x[m]
             zoom = None
             for idx in chunks(tm, 3 / fs):
@@ -110,8 +110,8 @@ def main(src, out):
             summ[key] = {"fs": round(fs, 1), "std": r(std, 3), "peak_acc_z": round(float(f[pk]), 1), "gaps": gaps}
         (out / f"{lv}.json").write_text(json.dumps(res, separators=(",", ":")), encoding="utf-8")
         index.append(summ)
-        print(lv, f"{(out / f'{lv}.json').stat().st_size / 1e6:.2f} MB", "đỉnh LSM", summ["lsm"]["peak_acc_z"], "Hz")
-    # độ dốc log–log: RMS rung accel (gộp 3 trục) của LSM theo RPM
+        print(lv, f"{(out / f'{lv}.json').stat().st_size / 1e6:.2f} MB", "LSM peak", summ["lsm"]["peak_acc_z"], "Hz")
+    # log–log slope: LSM accel vibration RMS (3 axes pooled) versus RPM
     rp = np.array([s["rpm"] for s in index], float)
     rms = np.array([np.sqrt(np.sum(np.square(s["lsm"]["std"][:3]))) for s in index])
     k, c = np.polyfit(np.log(rp), np.log(rms), 1)

@@ -1,11 +1,11 @@
-"""Sinh tín hiệu IMU "raw bán tổng hợp": sạch + rung theo RPM + bias + nhiễu, qua mô hình cảm biến.
+"""Generate semi-synthetic raw IMU signals: clean + RPM-locked vibration + bias + noise, through a sensor model.
 
-Đầu ra lấy mẫu 2 kHz cho cả gyro và accel, trên một trục thời gian, để khớp định dạng generator chung
-(UAV-IMU-COMMON). Ghi file theo định dạng đó: xem common_format.py.
+Output is sampled at 2 kHz for both gyro and accel, on one time base, to match the format of the common
+generator (UAV-IMU-COMMON). Files are written in that format: see common_format.py.
 
-Thứ tự mô phỏng (giống chuỗi phần cứng):
-  chuyển động thật + rung + bias + nhiễu  (fs_sim)  ->  bão hòa  ->  low-pass của IMU
-  ->  hạ mẫu về ODR  ->  lượng tử 16 bit
+Simulation order (same as the hardware chain):
+  true motion + vibration + bias + noise  (fs_sim)  ->  clipping  ->  on-chip low-pass
+  ->  decimate to ODR  ->  16-bit quantization
 """
 import zlib
 from dataclasses import asdict, dataclass, replace
@@ -22,18 +22,18 @@ DEG = np.pi / 180
 @dataclass(frozen=True)
 class SensorSpec:
     odr: float            # Hz
-    noise_density: float  # đơn vị/sqrt(Hz)
-    bias_max: float       # bias hằng, lấy đều trong [-max, max]
-    bias_walk: float      # đơn vị/sqrt(s)
-    full_scale: float     # bão hòa khi vượt +-full_scale
-    lpf_hz: float | None  # tần số cắt low-pass trong IMU; None = không có
+    noise_density: float  # unit/sqrt(Hz)
+    bias_max: float       # constant bias, uniform in [-max, max]
+    bias_walk: float      # unit/sqrt(s)
+    full_scale: float     # clipped beyond +-full_scale
+    lpf_hz: float | None  # on-chip low-pass cutoff; None = none
     lpf_order: int = 2
 
 
-# BMI270: nhiễu, offset, thang đo, tần số cắt lấy từ datasheet BST-BMI270-DS000-07
-# (gyro: performance mode, bwp=normal; tần số cắt ứng với ODR 3,2 kHz / 1,6 kHz).
-# GIẢ ĐỊNH: ODR 2 kHz chung cho cả hai (để khớp định dạng COMMON, không phải ODR gốc của BMI270),
-# bậc bộ lọc, bias_walk.
+# BMI270: noise, offset, range and cutoff from datasheet BST-BMI270-DS000-07
+# (gyro: performance mode, bwp=normal; cutoffs for ODR 3.2 kHz / 1.6 kHz).
+# ASSUMPTIONS: a common 2 kHz ODR for both (to match the COMMON format, not the native BMI270 ODR),
+# filter order, bias_walk.
 FS_OUT = 2000.0
 GYRO_BMI270 = SensorSpec(FS_OUT, 0.007 * DEG, 0.5 * DEG, 5e-4 * DEG, 2000 * DEG, 751.0)
 ACC_BMI270 = SensorSpec(FS_OUT, 160e-6 * G, 20e-3 * G, 2e-4, 16 * G, 740.0)
@@ -41,20 +41,20 @@ ACC_BMI270 = SensorSpec(FS_OUT, 160e-6 * G, 20e-3 * G, 2e-4, 16 * G, 740.0)
 
 @dataclass(frozen=True)
 class VibSpec:
-    """GIẢ ĐỊNH, chưa hiệu chuẩn với cảm biến thật: biên độ bậc 1 của mỗi động cơ tại ref_hz."""
+    """ASSUMPTION, not calibrated against a real sensor: 1st-harmonic amplitude per motor at ref_hz."""
     gyro_amp: float = 0.0  # rad/s
     acc_amp: float = 0.0   # m/s^2
-    orders: tuple = (1, 2, 3)          # k=3 trùng tần số cánh quét nếu cánh 3 lá
-    rel_amp: tuple = (1.0, 0.35, 0.5)  # biên độ tương đối mỗi bậc
-    ref_hz: float = 200.0              # biên độ tỉ lệ (f/ref)^2
-    # Nhiễu băng rộng (dòng khí, ESC): RMS mỗi trục khi trung bình 4 động cơ ở ref_hz, tỉ lệ mean(Omega^2).
+    orders: tuple = (1, 2, 3)          # k=3 is the blade-pass frequency for 3-blade propellers
+    rel_amp: tuple = (1.0, 0.35, 0.5)  # relative amplitude of each harmonic
+    ref_hz: float = 200.0              # amplitude scales as (f/ref)^2
+    # Broadband noise (airflow, ESC): RMS per axis when all 4 motors run at ref_hz, scales with mean(Omega^2).
     bb_gyro: float = 0.0               # rad/s
     bb_acc: float = 0.0                # m/s^2
     bb_band: tuple = (50.0, 1000.0)    # Hz
-    # Cộng hưởng khung: toàn bộ rung (hài + băng rộng) được khuếch đại res_gain lần tại res_hz.
+    # Frame resonance: all vibration (harmonics + broadband) is amplified res_gain times at res_hz.
     res_hz: float = 140.0
     res_q: float = 8.0
-    res_gain: float = 1.0              # 1 = không có cộng hưởng
+    res_gain: float = 1.0              # 1 = no resonance
 
 
 def _level(gyro_dps, acc):
@@ -74,13 +74,13 @@ class Config:
     vib: VibSpec
     gyro: SensorSpec = GYRO_BMI270
     acc: SensorSpec = ACC_BMI270
-    fs_sim: float = 12000.0  # chia hết cho 2000 và 1000
-    airframe_seed: int = 7  # cố định: cùng một "thân máy" cho mọi chuyến bay
+    fs_sim: float = 12000.0  # divisible by 2000 and 1000
+    airframe_seed: int = 7  # fixed: the same "airframe" for every flight
     seed: int = 0
 
 
 def make_cases():
-    """Các ca thí nghiệm. *_alias: bỏ low-pass, lấy mẫu 1 kHz; *_sat: chọn sai thang đo accel (±4 g)."""
+    """Experiment cases. *_alias: no low-pass, 1 kHz sampling; *_sat: wrong accel range (±4 g)."""
     c = {k: Config(VIB[k]) for k in ("light", "medium", "heavy")}
     c["medium_alias"] = Config(
         VIB["medium"],
@@ -91,7 +91,7 @@ def make_cases():
 
 
 def vibration(speed, phase, amp, spec, gain, phi0):
-    """Rung (n,3). speed, phase: (n,4) rad/s và rad; gain, phi0: (4, số bậc, 3)."""
+    """Vibration (n,3). speed, phase: (n,4) rad/s and rad; gain, phi0: (4, n_orders, 3)."""
     out = np.zeros((len(speed), 3))
     if amp == 0:
         return out
@@ -103,7 +103,7 @@ def vibration(speed, phase, amp, spec, gain, phi0):
 
 
 def broadband(speed, rms, spec, fs_sim, rng):
-    """Nhiễu thông dải (n,3), RMS = rms * mean_m(Omega_m^2) / (2*pi*ref)^2."""
+    """Band-pass noise (n,3), RMS = rms * mean_m(Omega_m^2) / (2*pi*ref)^2."""
     if rms == 0:
         return np.zeros((len(speed), 3))
     sos = signal.butter(2, spec.bb_band, btype="bandpass", fs=fs_sim, output="sos")
@@ -114,7 +114,7 @@ def broadband(speed, rms, spec, fs_sim, rng):
 
 
 def frame_resonance(x, spec, fs_sim):
-    """x + (G-1) * thông dải hẹp tại res_hz: biên độ nhân G tại cộng hưởng, ~1 ở xa."""
+    """x + (G-1) * narrow band-pass at res_hz: amplitude times G at resonance, ~1 far away."""
     if spec.res_gain == 1 or not x.any():
         return x
     b, a = signal.iirpeak(spec.res_hz, spec.res_q, fs=fs_sim)
@@ -122,7 +122,7 @@ def frame_resonance(x, spec, fs_sim):
 
 
 def lowpass(y, spec, fs_sim):
-    """Low-pass trong IMU (nhân quả, khởi tạo ở trạng thái ổn định theo mẫu đầu). Tuyến tính theo y."""
+    """On-chip low-pass (causal, initialised at steady state on the first sample). Linear in y."""
     if not spec.lpf_hz:
         return y
     sos = signal.butter(spec.lpf_order, spec.lpf_hz, fs=fs_sim, output="sos")
@@ -131,13 +131,13 @@ def lowpass(y, spec, fs_sim):
 
 
 def sense(x, spec, fs_sim, rng):
-    """Mô hình cảm biến cho tín hiệu vật lý x (n,3) ở fs_sim.
+    """Sensor model for a physical signal x (n,3) at fs_sim.
 
-    Trả về (đo được, bias, tỉ lệ mẫu bão hòa).
+    Returns (measured, bias, fraction of clipped samples).
     """
     step = round(fs_sim / spec.odr)
     if abs(fs_sim / spec.odr - step) > 1e-9:
-        raise ValueError(f"fs_sim={fs_sim} không chia hết cho ODR={spec.odr}")
+        raise ValueError(f"fs_sim={fs_sim} is not divisible by ODR={spec.odr}")
     bias = rng.uniform(-spec.bias_max, spec.bias_max, 3) + np.cumsum(
         rng.normal(0, spec.bias_walk / np.sqrt(fs_sim), x.shape), axis=0)
     y = x + bias + rng.normal(0, spec.noise_density * np.sqrt(fs_sim / 2), x.shape)
@@ -149,32 +149,32 @@ def sense(x, spec, fs_sim, rng):
 
 
 def generate(flight: Flight, cfg: Config, case: str = ""):
-    """Trả về dict gồm *_meas (bẩn), *_true (sạch, cùng thời điểm), rung, bias, RPM và tham số."""
+    """Return a dict with *_meas (corrupted), *_true (clean, same instants), vibration, bias, RPM and parameters."""
     root = np.random.SeedSequence([zlib.crc32(flight.name.encode()), cfg.seed])
     rng_phase, rng_gyro, rng_acc, rng_bb = (np.random.default_rng(s) for s in root.spawn(4))
     rng_air = np.random.default_rng(cfg.airframe_seed)
 
     t = np.arange(int(np.floor(flight.t[-1] * cfg.fs_sim + 1e-6)) + 1) / cfg.fs_sim
-    # Spline bậc 3: nguồn 400 Hz gần như không có năng lượng trên 60 Hz nên nội suy an toàn.
+    # Cubic spline: the 400 Hz source has almost no energy above 60 Hz, so interpolation is safe.
     truth = {"gyro": CubicSpline(flight.t, flight.gyro)(t),
              "acc": CubicSpline(flight.t, flight.acc)(t)}
     sp = CubicSpline(flight.t, flight.motor)
-    speed, phase = sp(t), sp.antiderivative()(t)  # pha = tích phân của tốc độ, không phải omega*t
+    speed, phase = sp(t), sp.antiderivative()(t)  # phase = integral of speed, not omega*t
 
     shape = (4, len(cfg.vib.orders), 3)
     out = {"case": case, "flight": flight.name, "config": asdict(cfg)}
     for name, spec, amp, bb, rng in (
             ("gyro", cfg.gyro, cfg.vib.gyro_amp, cfg.vib.bb_gyro, rng_gyro),
             ("acc", cfg.acc, cfg.vib.acc_amp, cfg.vib.bb_acc, rng_acc)):
-        gain = rng_air.uniform(0.4, 1.0, shape)           # thuộc về thân máy
-        phi0 = rng_phase.uniform(0, 2 * np.pi, shape)     # thuộc về chuyến bay
+        gain = rng_air.uniform(0.4, 1.0, shape)           # property of the airframe
+        phi0 = rng_phase.uniform(0, 2 * np.pi, shape)     # property of the flight
         vib = vibration(speed, phase, amp, cfg.vib, gain, phi0)
         vib = vib + broadband(speed, bb, cfg.vib, cfg.fs_sim, rng_bb)
         vib = frame_resonance(vib, cfg.vib, cfg.fs_sim)
         meas, bias, sat = sense(truth[name] + vib, spec, cfg.fs_sim, rng)
         step = round(cfg.fs_sim / spec.odr)
-        # *_vib: rung như nó có mặt trong meas (đã qua low-pass của IMU và hạ mẫu, chưa lượng tử / bão hòa),
-        # để meas - true - vib chỉ còn nhiễu, bias, lượng tử, bão hòa và độ trễ low-pass trên chuyển động.
+        # *_vib: vibration as it appears in meas (after the on-chip low-pass and decimation, before quantization
+        # and clipping), so meas - true - vib holds only noise, bias, quantization, clipping and low-pass lag on motion.
         out |= {f"t_{name}": t[::step], f"{name}_meas": meas, f"{name}_true": truth[name][::step],
                 f"{name}_vib": lowpass(vib, spec, cfg.fs_sim)[::step], f"{name}_vib_prefilter": vib[::step],
                 f"{name}_bias": bias, f"{name}_sat_frac": sat,

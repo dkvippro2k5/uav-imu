@@ -1,14 +1,14 @@
-<title>Rung thực tế INSANE</title>
+<title>INSANE real vibration</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: báo cáo đo rung cho nhóm
-   IDEA bàn thử rung: sáu mức ga, mỗi mức một bản ghi, đọc như phiếu đo của phòng thí nghiệm
-   PICTURE đường RMS rung theo RPM với đường khớp lũy thừa, kế bên là phổ của mức đang chọn
-   COLOUR nền băng #dff1f7, mực #06222e, hồng #ff2e7e cho LSM9DS1, xanh trầm cho PX4; đêm #06222e
+/* VOICE work: vibration measurement report for the team
+   IDEA vibration test bench: six throttle levels, one record each, read like a lab measurement sheet
+   PICTURE vibration RMS versus RPM with a power-law fit, spectrum of the selected level beside it
+   COLOUR ice background #dff1f7, ink #06222e, pink #ff2e7e for LSM9DS1, deep blue for PX4; night #06222e
    TYPE Space Grotesk 500/700 + Inter
-   LAYOUT laptop: kết luận + biểu đồ RMS trái, bảng số phải; dưới là mức ga và ba biểu đồ; điện thoại xếp chồng */
+   LAYOUT laptop: conclusion + RMS chart left, number table right; throttle levels and three charts below; stacked on phone */
 :root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#ffffff,#0b2f3d);--ink:light-dark(#06222e,#e3f4f9);--mute:light-dark(#3e5f6c,#9dc2ce);--rule:light-dark(#c3dde6,#1e4a5a);--acc:light-dark(#e0145f,#ff5c9a);--px4:light-dark(#2f7d95,#6cc3dc);--shade:light-dark(#e8f3f7,#123a49)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -58,43 +58,43 @@ code{font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 </style>
 
 <section class="band"><div class="wrap">
-  <h1>Rung thực tế: tập INSANE, sáu mức ga</h1>
-  <p class="lede" id="lede">Đang tải dữ liệu…</p>
+  <h1>Real vibration: INSANE dataset, six throttle levels</h1>
+  <p class="lede" id="lede">Loading data…</p>
   <div class="top">
     <div class="card">
-      <h3>RMS rung accel (gộp 3 trục) theo tốc độ động cơ</h3>
-      <p class="note">Mỗi chấm là một mức ga, tính trên đoạn ổn định (30–70 % thời gian chạy). Đường liền là đường khớp lũy thừa cho LSM9DS1.</p>
+      <h3>Accel vibration RMS (3 axes pooled) versus motor speed</h3>
+      <p class="note">Each dot is one throttle level, computed on the steady stretch (30–70 % of run time). The solid line is a power-law fit for LSM9DS1.</p>
       <div class="fig big"><canvas id="cRms"></canvas></div>
-      <div class="row" style="margin-top:6px"><span class="key"><i style="background:var(--acc)"></i>LSM9DS1, ~893 Hz</span><span class="key"><i style="background:var(--px4)"></i>PX4 IMU, 200 Hz (đã lọc)</span></div>
+      <div class="row" style="margin-top:6px"><span class="key"><i style="background:var(--acc)"></i>LSM9DS1, ~893 Hz</span><span class="key"><i style="background:var(--px4)"></i>PX4 IMU, 200 Hz (filtered)</span></div>
     </div>
     <div class="card scroll">
-      <h3>Số đo từng mức</h3>
-      <p class="note">RMS accel theo trục x · y · z (m/s²). Đỉnh phổ là đỉnh accel z trên 20 Hz.</p>
-      <table><thead><tr><th>Mức</th><th>RPM</th><th>f₁ Hz</th><th>Đỉnh LSM</th><th>LSM x · y · z</th><th>PX4 z</th></tr></thead><tbody id="tbl"></tbody></table>
+      <h3>Measurements per level</h3>
+      <p class="note">Accel RMS on axes x · y · z (m/s²). Spectral peak is the accel z peak above 20 Hz.</p>
+      <table><thead><tr><th>Level</th><th>RPM</th><th>f₁ Hz</th><th>LSM peak</th><th>LSM x · y · z</th><th>PX4 z</th></tr></thead><tbody id="tbl"></tbody></table>
     </div>
   </div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2>Xem một mức ga</h2>
+  <h2>One throttle level</h2>
   <div class="chips" id="chips"></div>
   <div class="row">
     <div class="seg" id="sensor"><button data-v="lsm" aria-pressed="true">LSM9DS1</button><button data-v="px4">PX4 IMU</button></div>
     <div class="seg" id="kind"><button data-v="acc" aria-pressed="true">Accel</button><button data-v="gyro">Gyro</button></div>
-    <div class="seg" id="axis"><button data-v="0">Trục x</button><button data-v="1">Trục y</button><button data-v="2" aria-pressed="true">Trục z</button></div>
+    <div class="seg" id="axis"><button data-v="0">Axis x</button><button data-v="1">Axis y</button><button data-v="2" aria-pressed="true">Axis z</button></div>
   </div>
   <div class="figs" id="figs"></div>
   <div class="card" style="margin-top:16px">
-    <h3 id="tEnv">Cả bản ghi</h3>
-    <p class="note">Dải là min–max của từng khung 100 ms. Vùng tô là đoạn ổn định dùng để tính số; động cơ chạy từ 0 đến khoảng 130 s.</p>
+    <h3 id="tEnv">Whole record</h3>
+    <p class="note">The band is the min–max of each 100 ms frame. The shaded area is the steady stretch used for the numbers; motors run from 0 to about 130 s.</p>
     <div class="fig mid"><canvas id="cEnv"></canvas></div>
   </div>
   <div class="two">
-    <div class="card"><h3 id="tZoom">0,5 s mẫu gốc</h3><p class="note" id="nZoom"></p><div class="fig mid"><canvas id="cZoom"></canvas></div></div>
-    <div class="card"><h3 id="tPsd">Phổ công suất</h3><p class="note" id="nPsd"></p><div class="fig mid"><canvas id="cPsd"></canvas></div></div>
+    <div class="card"><h3 id="tZoom">0.5 s raw samples</h3><p class="note" id="nZoom"></p><div class="fig mid"><canvas id="cZoom"></canvas></div></div>
+    <div class="card"><h3 id="tPsd">Power spectrum</h3><p class="note" id="nPsd"></p><div class="fig mid"><canvas id="cPsd"></canvas></div></div>
   </div>
   <div class="card" style="margin-top:16px">
-    <h3 id="tFft">Phổ biên độ FFT, cửa sổ 0,5 s</h3>
+    <h3 id="tFft">FFT amplitude spectrum, 0.5 s window</h3>
     <p class="note" id="nFft"></p>
     <div class="fig mid"><canvas id="cFft"></canvas></div>
     <div class="row" id="pkFft" style="font-size:13px;color:var(--mute)"></div>
@@ -102,30 +102,30 @@ code{font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2>Về tập dữ liệu</h2>
+  <h2>About the dataset</h2>
   <div class="two" style="margin-top:12px">
-    <div class="card scroll"><h3>File dùng trên trang (mỗi thư mục <code>v10</code> … <code>v100</code>)</h3>
-      <table><thead><tr><th>File</th><th>Tần số</th><th>Cột</th></tr></thead><tbody>
+    <div class="card scroll"><h3>Files used on this page (each folder <code>v10</code> … <code>v100</code>)</h3>
+      <table><thead><tr><th>File</th><th>Rate</th><th>Columns</th></tr></thead><tbody>
         <tr><td><code>lsm_imu.csv</code></td><td>~893 Hz</td><td style="text-align:left"><code>t, a_x, a_y, a_z, w_x, w_y, w_z</code> (ENU)</td></tr>
-        <tr><td><code>px4_imu.csv</code></td><td>200 Hz</td><td style="text-align:left">như trên</td></tr>
-        <tr><td><code>px4_rpm.csv</code></td><td>100 Hz</td><td style="text-align:left"><code>t, motor1…motor4</code> (đã chuẩn hóa)</td></tr>
+        <tr><td><code>px4_imu.csv</code></td><td>200 Hz</td><td style="text-align:left">as above</td></tr>
+        <tr><td><code>px4_rpm.csv</code></td><td>100 Hz</td><td style="text-align:left"><code>t, motor1…motor4</code> (normalised)</td></tr>
       </tbody></table></div>
-    <div class="card"><h3>Lưu ý khi đọc</h3>
-      <p class="note">README không ghi đơn vị gyro. PX4 có vẻ là rad/s; LSM9DS1 có vẻ là °/s (lúc đứng yên đọc gần 1, quá lớn nếu là rad/s). LSM9DS1 mất mẫu khoảng 650–850 lần mỗi bản ghi; phổ tính trên các đoạn liền mạch, nội suy chỗ mất 1–2 mẫu. RealSense (<code>rs_imu.csv</code>) không đưa vào vì mốc thời gian và hệ trục khác hẳn hai cảm biến kia. Các thư mục còn có từ kế, áp suất, GPS, đo khoảng cách laser.</p>
-      <p class="note" style="margin-top:8px">Nguồn: INSANE dataset, University of Klagenfurt, Control of Networked Systems. Giấy phép BSD-2 kèm điều kiện; dùng trong học thuật phải trích dẫn tác giả.</p></div>
+    <div class="card"><h3>Reading notes</h3>
+      <p class="note">The README does not state gyro units. PX4 appears to be rad/s; LSM9DS1 appears to be °/s (reads close to 1 at rest, too large for rad/s). LSM9DS1 drops samples about 650–850 times per record; spectra are computed on gap-free runs, interpolating over 1–2 missing samples. RealSense (<code>rs_imu.csv</code>) is left out because its timestamps and axes differ completely from the other two sensors. The folders also contain magnetometer, pressure, GPS and laser rangefinder data.</p>
+      <p class="note" style="margin-top:8px">Source: INSANE dataset, University of Klagenfurt, Control of Networked Systems. BSD-2 licence with conditions; academic use must cite the authors.</p></div>
   </div>
 </div></section>
 
 <script>
 {
-// Dữ liệu nhúng sẵn (bản standalone) hoặc tải qua fetch (khi chạy qua server).
+// Embedded data (standalone build) or fetched (when served).
 const getJSON = async p => { if (window.__DATA && p in window.__DATA) return window.__DATA[p]; const r = await fetch(p); if (!r.ok) throw new Error(r.status); return r.json(); };
 const S = {idx: null, cur: "v100", data: {}, sensor: "lsm", kind: "acc", axis: 2};
 const $ = id => document.getElementById(id);
 const probe = document.createElement("i"); probe.hidden = true; document.body.appendChild(probe);
 const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt = (v, d = 1) => Number.isFinite(v) ? v.toLocaleString("vi-VN", {minimumFractionDigits: d, maximumFractionDigits: d}) : "–";
+const fmt = (v, d = 1) => Number.isFinite(v) ? v.toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d}) : "–";
 const norm3 = s => Math.hypot(s[0], s[1], s[2]);
 const unit = () => S.kind === "acc" ? "m/s²" : (S.sensor === "px4" ? "rad/s" : "°/s");
 
@@ -148,7 +148,7 @@ function range(arrs, pad = .06) {
   const p = (hi - lo) * pad; return [lo - p, hi + p];
 }
 
-// Trục và khung chung. o: {xr, yr, log, xunit, yfmt}
+// Shared axes and frame. o: {xr, yr, log, xunit, yfmt}
 function frame(c, o) {
   const [x, W, H] = prep(c), m = {l: 50, r: 12, t: 8, b: 22}, pw = W - m.l - m.r, ph = H - m.t - m.b;
   const [x0, x1] = o.xr, [y0, y1] = o.yr;
@@ -157,9 +157,9 @@ function frame(c, o) {
   x.font = "12px Inter, sans-serif"; x.strokeStyle = css("--rule"); x.fillStyle = css("--mute"); x.lineWidth = 1;
   x.textAlign = "right"; x.textBaseline = "middle";
   const yt = o.log ? nice(y0, y1, 4).filter(Number.isInteger) : nice(y0, y1, H < 240 ? 3 : 4);
-  for (const v of yt) { const yy = m.t + (1 - (v - y0) / (y1 - y0)) * ph; x.beginPath(); x.moveTo(m.l, yy); x.lineTo(W - m.r, yy); x.stroke(); x.fillText(o.log ? "1e" + v : v.toLocaleString("vi-VN"), m.l - 6, yy); }
+  for (const v of yt) { const yy = m.t + (1 - (v - y0) / (y1 - y0)) * ph; x.beginPath(); x.moveTo(m.l, yy); x.lineTo(W - m.r, yy); x.stroke(); x.fillText(o.log ? "1e" + v : v.toLocaleString("en-US"), m.l - 6, yy); }
   x.textAlign = "center"; x.textBaseline = "top";
-  for (const v of nice(x0, x1, Math.max(2, Math.floor(pw / 85)))) x.fillText(v.toLocaleString("vi-VN") + (o.xunit || ""), X(v), H - m.b + 4);
+  for (const v of nice(x0, x1, Math.max(2, Math.floor(pw / 85)))) x.fillText(v.toLocaleString("en-US") + (o.xunit || ""), X(v), H - m.b + 4);
   x.save(); x.beginPath(); x.rect(m.l, m.t, pw, ph); x.clip();
   return {x, X, Y, m, pw, ph, W, H};
 }
@@ -184,27 +184,27 @@ function drawRms() {
   const x = F.x; x.font = "12px Inter, sans-serif"; x.fillStyle = css("--mute"); x.textAlign = "right"; x.textBaseline = "bottom";
   x.fillText("RPM", F.W - F.m.r, F.H - F.m.b - 2);
   x.textAlign = "left"; x.textBaseline = "top"; x.fillStyle = css("--ink"); x.font = "600 13px Inter, sans-serif";
-  x.fillText(`RMS ≈ c · RPM^${fit.k.toLocaleString("vi-VN")}`, F.m.l + 10, F.m.t + 6);
+  x.fillText(`RMS ≈ c · RPM^${fit.k.toLocaleString("en-US")}`, F.m.l + 10, F.m.t + 6);
 }
 
 function renderTop() {
   const L = S.idx.levels, k = S.idx.fit_lsm_acc.k, a = L[0], b = L[L.length - 1];
-  $("lede").innerHTML = `Drone đứng yên, chạy động cơ ở sáu mức ga từ <b>${a.rpm.toLocaleString("vi-VN")}</b> đến <b>${b.rpm.toLocaleString("vi-VN")} vòng/phút</b>, ghi bằng ba IMU. Rung accel của LSM9DS1 tăng từ <b>${fmt(norm3(a.lsm.std))}</b> lên <b>${fmt(norm3(b.lsm.std))} m/s² RMS</b>, theo khoảng <b>RPM^${k.toLocaleString("vi-VN")}</b>: gần đúng quy luật bình phương tốc độ quay. Đỉnh phổ chính nằm ở tần số quay f₁ = RPM / 60.`;
-  $("tbl").innerHTML = L.map(l => `<tr class="${l.level === S.cur ? "on" : ""}"><td>${esc(l.level)}</td><td>${l.rpm.toLocaleString("vi-VN")}</td><td>${fmt(l.f1)}</td><td>${fmt(l.lsm.peak_acc_z)}</td><td>${l.lsm.std.slice(0, 3).map(v => fmt(v)).join(" · ")}</td><td>${fmt(l.px4.std[2], 2)}</td></tr>`).join("");
-  $("chips").innerHTML = L.map(l => `<button class="chip" data-v="${esc(l.level)}" aria-pressed="${l.level === S.cur}">${esc(l.level)}<small>${l.rpm.toLocaleString("vi-VN")} rpm</small></button>`).join("");
+  $("lede").innerHTML = `Drone held still, motors run at six throttle levels from <b>${a.rpm.toLocaleString("en-US")}</b> to <b>${b.rpm.toLocaleString("en-US")} rpm</b>, recorded by three IMUs. LSM9DS1 accel vibration rises from <b>${fmt(norm3(a.lsm.std))}</b> to <b>${fmt(norm3(b.lsm.std))} m/s² RMS</b>, roughly as <b>RPM^${k.toLocaleString("en-US")}</b>: close to the square law of rotation speed. The main spectral peak is at the rotation frequency f₁ = RPM / 60.`;
+  $("tbl").innerHTML = L.map(l => `<tr class="${l.level === S.cur ? "on" : ""}"><td>${esc(l.level)}</td><td>${l.rpm.toLocaleString("en-US")}</td><td>${fmt(l.f1)}</td><td>${fmt(l.lsm.peak_acc_z)}</td><td>${l.lsm.std.slice(0, 3).map(v => fmt(v)).join(" · ")}</td><td>${fmt(l.px4.std[2], 2)}</td></tr>`).join("");
+  $("chips").innerHTML = L.map(l => `<button class="chip" data-v="${esc(l.level)}" aria-pressed="${l.level === S.cur}">${esc(l.level)}<small>${l.rpm.toLocaleString("en-US")} rpm</small></button>`).join("");
 }
 
 function drawLevel() {
   const D = S.data[S.cur]; if (!D) return;
   const s = D.sensors[S.sensor], j = (S.kind === "acc" ? 0 : 3) + S.axis, ax = "xyz"[S.axis], u = unit();
   const nm = (S.sensor === "lsm" ? "LSM9DS1" : "PX4 IMU") + (S.kind === "acc" ? " accel" : " gyro");
-  $("figs").innerHTML = [[D.rpm.toLocaleString("vi-VN"), "RPM đo"], [fmt(D.f1) + " Hz", "tần số quay f₁"], [fmt(s.fs, 0) + " Hz", "tần số mẫu"],
-    [fmt(s.std[j], S.sensor === "px4" && S.kind === "gyro" ? 3 : 2) + " " + u, `RMS ${S.kind === "acc" ? "accel" : "gyro"} ${ax}`], [s.gaps.toLocaleString("vi-VN"), "chỗ mất mẫu"]]
+  $("figs").innerHTML = [[D.rpm.toLocaleString("en-US"), "measured RPM"], [fmt(D.f1) + " Hz", "rotation frequency f₁"], [fmt(s.fs, 0) + " Hz", "sample rate"],
+    [fmt(s.std[j], S.sensor === "px4" && S.kind === "gyro" ? 3 : 2) + " " + u, `RMS ${S.kind === "acc" ? "accel" : "gyro"} ${ax}`], [s.gaps.toLocaleString("en-US"), "dropped samples"]]
     .map(([b, t]) => `<div><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join("");
-  // cả bản ghi
+  // whole record
   const E = s.env, lo = E.lo[j], hi = E.hi[j], ts = lo.map((_, i) => E.t0 + (i + .5) * E.dt);
   const lo2 = lo.map((v, i) => E.ok[i] ? v : NaN), hi2 = hi.map((v, i) => E.ok[i] ? v : NaN);
-  $("tEnv").textContent = `${nm} trục ${ax} (${u}), cả bản ghi`;
+  $("tEnv").textContent = `${nm} axis ${ax} (${u}), whole record`;
   let F = frame($("cEnv"), {xr: [ts[0], ts[ts.length - 1]], yr: range([lo2, hi2]), xunit: " s"});
   F.x.fillStyle = css("--shade"); F.x.fillRect(F.X(D.steady[0]), F.m.t, F.X(D.steady[1]) - F.X(D.steady[0]), F.ph);
   const col = S.sensor === "lsm" ? css("--acc") : css("--px4");
@@ -212,35 +212,35 @@ function drawLevel() {
   const flush = (i0, i1) => { if (i1 <= i0) return; F.x.moveTo(F.X(ts[i0]), F.Y(lo2[i0])); for (let i = i0; i <= i1; i++) F.x.lineTo(F.X(ts[i]), F.Y(lo2[i])); for (let i = i1; i >= i0; i--) F.x.lineTo(F.X(ts[i]), F.Y(hi2[i])); F.x.closePath(); };
   let st = -1; for (let i = 0; i <= ts.length; i++) { const ok = i < ts.length && Number.isFinite(lo2[i]); if (ok && st < 0) st = i; if (!ok && st >= 0) { flush(st, i - 1); st = -1; } }
   F.x.fill(); F.x.globalAlpha = 1; F.x.restore();
-  // 0,5 s mẫu gốc
+  // 0.5 s raw samples
   const Z = s.zoom;
-  $("tZoom").textContent = `${nm} trục ${ax}: 0,5 s mẫu gốc`;
+  $("tZoom").textContent = `${nm} axis ${ax}: 0.5 s raw samples`;
   if (Z) {
-    $("nZoom").textContent = `Từ ${fmt(Z.t0, 2)} s, ${Z.t.length} mẫu. Một chu kỳ quay là ${fmt(1000 / D.f1, 1)} ms.`;
+    $("nZoom").textContent = `From ${fmt(Z.t0, 2)} s, ${Z.t.length} samples. One revolution takes ${fmt(1000 / D.f1, 1)} ms.`;
     F = frame($("cZoom"), {xr: [0, 500], yr: range([Z.x[j]]), xunit: " ms"});
     const tms = Z.t.map(v => v * 1000);
     line(F, tms, Z.x[j], col, 1.2);
     if (Z.t.length < 200) { F.x.fillStyle = col; for (let i = 0; i < tms.length; i++) { F.x.beginPath(); F.x.arc(F.X(tms[i]), F.Y(Z.x[j][i]), 2, 0, 7); F.x.fill(); } }
     F.x.restore();
-  } else { $("nZoom").textContent = "Không có đoạn 0,5 s liền mạch."; prep($("cZoom")); }
-  // phổ
+  } else { $("nZoom").textContent = "No gap-free 0.5 s stretch."; prep($("cZoom")); }
+  // spectrum
   const P = s.psd, pv = P.p[j], fny = s.fs / 2;
-  $("tPsd").textContent = `Phổ công suất ${nm} trục ${ax}, (${u})²/Hz`;
+  $("tPsd").textContent = `Power spectrum, ${nm} axis ${ax}, (${u})²/Hz`;
   const lg = pv.filter(v => v > 0).map(Math.log10), y1 = Math.ceil(Math.max(...lg)), y0 = Math.max(y1 - 7, Math.floor(Math.min(...lg)));
   F = frame($("cPsd"), {xr: [0, fny], yr: [y0, y1], log: true, xunit: " Hz"});
-  const marks = [1, 2, 3].map(k => { const f = k * D.f1, fa = Math.abs(f - Math.round(f / s.fs) * s.fs); return {f: fa, label: `${k}×${fa !== f ? " gập" : ""}`, folded: fa !== f}; });
+  const marks = [1, 2, 3].map(k => { const f = k * D.f1, fa = Math.abs(f - Math.round(f / s.fs) * s.fs); return {f: fa, label: `${k}×${fa !== f ? " folded" : ""}`, folded: fa !== f}; });
   F.x.setLineDash([4, 4]); F.x.font = "12px Inter, sans-serif"; F.x.textAlign = "left"; F.x.textBaseline = "top";
   marks.forEach((k, i) => { F.x.strokeStyle = css("--mute"); F.x.beginPath(); F.x.moveTo(F.X(k.f), F.m.t); F.x.lineTo(F.X(k.f), F.m.t + F.ph); F.x.stroke(); F.x.fillStyle = css("--mute"); F.x.fillText(k.label, F.X(k.f) + 3, F.m.t + 2 + i * 14); });
   F.x.setLineDash([]);
   line(F, P.f, pv, col, 1.5, true); F.x.restore();
   drawFft(D, s, j, nm, ax, u, col);
   const folded = marks.filter(k => k.folded).length;
-  $("nPsd").textContent = `Vạch đứt: f₁ = ${fmt(D.f1)} Hz nhân 1, 2, 3. Nyquist là ${fmt(fny, 0)} Hz` + (folded ? `, nên ${folded} bậc vượt Nyquist bị gập vào dải đo (aliasing).` : ".");
+  $("nPsd").textContent = `Dashed lines: f₁ = ${fmt(D.f1)} Hz times 1, 2, 3. Nyquist is ${fmt(fny, 0)} Hz` + (folded ? `, so ${folded} order(s) above Nyquist fold into the measured band (aliasing).` : ".");
 }
 
 
-// Phổ biên độ một phía, tính DFT trực tiếp trên thời điểm mẫu thật (chấp nhận mẫu không đều, mất mẫu).
-// Cửa sổ Hann theo thời gian, mỗi mẫu có trọng số bằng khoảng thời gian nó đại diện; bước tần số 0,25 Hz.
+// One-sided amplitude spectrum, direct DFT on the true sample instants (handles irregular and dropped samples).
+// Hann window over time, each sample weighted by the time span it represents; frequency step 0.25 Hz.
 function dftAmp(t, y, fmax, df = 0.25) {
   const n = t.length, T = t[n - 1] - t[0], w = new Float64Array(n), v = new Float64Array(n);
   let sw = 0, mean = 0;
@@ -265,17 +265,17 @@ function topPeaks(R, lo, hi, n = 3) {
 
 function drawFft(D, s, j, nm, ax, u, col) {
   const Z = s.zoom;
-  if (!Z) { $("nFft").textContent = "Không có đoạn 0,5 s liền mạch."; prep($("cFft")); $("pkFft").innerHTML = ""; return; }
+  if (!Z) { $("nFft").textContent = "No gap-free 0.5 s stretch."; prep($("cFft")); $("pkFft").innerHTML = ""; return; }
   const fny = s.fs / 2, R = dftAmp(Z.t, Z.x[j], fny), cut = R.f.length, amax = Math.max(...R.A.slice(5, cut));
-  $("tFft").textContent = `Phổ biên độ FFT ${nm} trục ${ax}, cửa sổ 0,5 s (${u})`;
-  $("nFft").textContent = `Cửa sổ Hann trên đoạn 0,5 s ở trên, tính trực tiếp trên thời điểm mẫu thật (có chỗ mất mẫu). Vạch đứt: f₁ nhân 1, 2, 3; bậc vượt Nyquist được vẽ ở vị trí gập.`;
+  $("tFft").textContent = `FFT amplitude spectrum, ${nm} axis ${ax}, 0.5 s window (${u})`;
+  $("nFft").textContent = `Hann window on the 0.5 s stretch above, computed directly on the true sample instants (with dropped samples). Dashed lines: f₁ times 1, 2, 3; orders above Nyquist are drawn at their folded position.`;
   const F = frame($("cFft"), {xr: [0, fny], yr: [0, amax * 1.12], xunit: " Hz"});
   F.x.setLineDash([4, 4]); F.x.strokeStyle = css("--mute"); F.x.fillStyle = css("--mute"); F.x.lineWidth = 1; F.x.font = "12px Inter, sans-serif"; F.x.textBaseline = "top"; F.x.textAlign = "left";
-  [1, 2, 3].forEach((k, i) => { const f = k * D.f1, fa = Math.abs(f - Math.round(f / s.fs) * s.fs); F.x.beginPath(); F.x.moveTo(F.X(fa), F.m.t); F.x.lineTo(F.X(fa), F.m.t + F.ph); F.x.stroke(); F.x.fillText(`${k}×${fa !== f ? " gập" : ""}`, F.X(fa) + 3, F.m.t + 2 + i * 14); });
+  [1, 2, 3].forEach((k, i) => { const f = k * D.f1, fa = Math.abs(f - Math.round(f / s.fs) * s.fs); F.x.beginPath(); F.x.moveTo(F.X(fa), F.m.t); F.x.lineTo(F.X(fa), F.m.t + F.ph); F.x.stroke(); F.x.fillText(`${k}×${fa !== f ? " folded" : ""}`, F.X(fa) + 3, F.m.t + 2 + i * 14); });
   F.x.setLineDash([]);
   line(F, R.f.slice(0, cut), R.A.slice(0, cut), col, 1.5); F.x.restore();
   const d = S.sensor === "px4" && S.kind === "gyro" ? 4 : 2;
-  $("pkFft").innerHTML = topPeaks(R, 5, fny, 3).map((k, i) => `<span>Đỉnh ${i + 1}: <b style="color:var(--ink)">${fmt(R.f[k], 1)} Hz · ${fmt(R.A[k], d)} ${esc(u)}</b></span>`).join("");
+  $("pkFft").innerHTML = topPeaks(R, 5, fny, 3).map((k, i) => `<span>Peak ${i + 1}: <b style="color:var(--ink)">${fmt(R.f[k], 1)} Hz · ${fmt(R.A[k], d)} ${esc(u)}</b></span>`).join("");
 }
 
 function drawAll() { if (S.idx) { drawRms(); drawLevel(); } }
@@ -285,7 +285,7 @@ async function select(lv) {
   try {
     if (!S.data[lv]) { S.data[lv] = await getJSON(`data/${lv}.json`); }
     if (S.cur === lv) drawLevel();
-  } catch (e) { $("figs").innerHTML = `<div><span>Không tải được ${esc(lv)} (${esc(e.message)}).</span></div>`; }
+  } catch (e) { $("figs").innerHTML = `<div><span>Could not load ${esc(lv)} (${esc(e.message)}).</span></div>`; }
 }
 function seg(id, key, cast) {
   $(id).addEventListener("click", e => {
@@ -300,6 +300,6 @@ const ro = new ResizeObserver(() => drawAll()); document.querySelectorAll(".fig"
 const mo = new MutationObserver(() => drawAll()); mo.observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
 getJSON("data/index.json").then(d => { S.idx = d; select(S.cur); })
-  .catch(e => { $("lede").textContent = `Không tải được dữ liệu (${e.message}).`; });
+  .catch(e => { $("lede").textContent = `Could not load data (${e.message}).`; });
 }
 </script>

@@ -1,11 +1,11 @@
-"""Đóng gói mỗi trang trực quan thành một file HTML độc lập (nhúng sẵn dữ liệu), mở bằng nhấp đúp.
+"""Bundle each viewer page into one standalone HTML file (data embedded), opened by double-click.
 
     python artifacts/build_standalone.py
 
-Tạo artifacts/<trang>.html cho data_viewer, insane_viewer, compare_viewer (trang nào có dữ liệu thì tạo).
-Trước đó cần chạy các lệnh xuất dữ liệu:
+Creates artifacts/<page>.html for data_viewer, insane_viewer, compare_viewer (for each page whose data exist).
+Run the data export commands first:
     python -m src.data_generator.export_viewer
-    python -I artifacts/insane_viewer/export_insane.py <thư mục INSANE> artifacts/insane_viewer/data
+    python -I artifacts/insane_viewer/export_insane.py <INSANE folder> artifacts/insane_viewer/data
     python -m src.data_generator.export_compare
 """
 import json
@@ -38,9 +38,9 @@ def main():
     for name in PAGES:
         out = build(name)
         if out:
-            print("tạo", out, f"{out.stat().st_size / 1e6:.1f} MB")
+            print("created", out, f"{out.stat().st_size / 1e6:.1f} MB")
         else:
-            print("bỏ qua", name, "(chưa có trang hoặc dữ liệu)")
+            print("skipped", name, "(page or data missing)")
 
 
 if __name__ == "__main__":

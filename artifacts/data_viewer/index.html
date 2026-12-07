@@ -1,14 +1,14 @@
-<title>Dữ liệu bay NeuroBEM</title>
+<title>NeuroBEM flight data</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: bảng xem lại dữ liệu bay cho nhóm
-   IDEA trạm xem hộp đen chuyến bay: quỹ đạo, các kênh cảm biến, con trỏ thời gian dùng chung
-   PICTURE quỹ đạo nhìn từ trên, tô theo tốc độ, chấm chạy theo con trỏ; bên cạnh là các kênh đồng bộ
-   COLOUR nền băng #dff1f7, mực #06222e, hồng #ff2e7e cho Raw; đêm #06222e
+/* VOICE work: flight-data review board for the team
+   IDEA flight black-box station: trajectory, sensor channels, one shared time cursor
+   PICTURE top-view trajectory shaded by speed, dot follows the cursor; synced channels beside it
+   COLOUR ice background #dff1f7, ink #06222e, pink #ff2e7e for Raw; night #06222e
    TYPE Space Grotesk 500/700 + Inter
-   LAYOUT laptop: quỹ đạo trái, ba kênh phải; điện thoại: tiêu đề, chọn chuyến, quỹ đạo, kênh */
+   LAYOUT laptop: trajectory left, three channels right; phone: title, flight picker, trajectory, channels */
 :root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#ffffff,#0b2f3d);--ink:light-dark(#06222e,#e3f4f9);--mute:light-dark(#3e5f6c,#9dc2ce);--rule:light-dark(#c3dde6,#1e4a5a);--acc:light-dark(#e0145f,#ff5c9a);--low:light-dark(#9cc7d6,#2f6678)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -62,46 +62,46 @@ code{font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 </style>
 
 <section class="band"><div class="wrap">
-  <h1>Dữ liệu bay NeuroBEM: Clean và Raw</h1>
-  <p class="lede"><b>Clean</b> là chuyển động thật của quadrotor, ghi trong phòng Vicon và hợp nhất với IMU (NeuroBEM, 400 Hz). <b>Raw</b> là Clean cộng rung theo RPM của chính chuyến bay, nhiễu và bias, qua mô hình IMU BMI270. Chọn một đoạn bay, rê hoặc chạm lên biểu đồ để dời con trỏ thời gian.</p>
+  <h1>NeuroBEM flight data: Clean and Raw</h1>
+  <p class="lede"><b>Clean</b> is the true quadrotor motion, recorded in a Vicon room and fused with the IMU (NeuroBEM, 400 Hz). <b>Raw</b> is Clean plus vibration driven by the flight's own RPM, noise and bias, passed through a BMI270 IMU model. Pick a segment; hover or tap a chart to move the time cursor.</p>
   <div class="chips" id="chips"></div>
   <div class="figs" id="figs"></div>
   <div class="main">
     <div class="card">
-      <h3>Quỹ đạo nhìn từ trên (x–y)</h3>
-      <p class="note">Màu đậm dần theo tốc độ. Chấm hồng là vị trí tại con trỏ; vòng tròn là điểm xuất phát.</p>
+      <h3>Trajectory, top view (x–y)</h3>
+      <p class="note">Darker means faster. The pink dot is the position at the cursor; the circle is the start.</p>
       <div class="fig traj"><canvas id="cTraj"></canvas></div>
       <div class="read" id="read"></div>
     </div>
     <div class="card">
-      <div class="row"><h3>Các kênh Clean theo thời gian</h3>
-        <div class="seg" id="axis"><button data-v="0" aria-pressed="true">Trục x</button><button data-v="1">Trục y</button><button data-v="2">Trục z</button></div></div>
+      <div class="row"><h3>Clean channels over time</h3>
+        <div class="seg" id="axis"><button data-v="0" aria-pressed="true">Axis x</button><button data-v="1">Axis y</button><button data-v="2">Axis z</button></div></div>
       <p class="note" style="margin-top:6px">Gyro (°/s)</p><div class="fig ch"><canvas id="cG" data-time></canvas></div>
-      <p class="note">Accel, lực riêng (m/s²)</p><div class="fig ch"><canvas id="cA" data-time></canvas></div>
-      <p class="note">Tần số quay 4 động cơ (Hz) = tần số rung bậc 1</p><div class="fig ch"><canvas id="cM" data-time></canvas></div>
+      <p class="note">Accel, specific force (m/s²)</p><div class="fig ch"><canvas id="cA" data-time></canvas></div>
+      <p class="note">Rotation frequency of the 4 motors (Hz) = 1st-order vibration frequency</p><div class="fig ch"><canvas id="cM" data-time></canvas></div>
     </div>
   </div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2>Raw so với Clean</h2>
-  <p class="lede">Dải hồng là đường bao min–max của Raw trong từng khung 20 ms; đường đậm là Clean. Phần chênh lệch là thứ bộ lọc phải loại bỏ.</p>
+  <h2>Raw versus Clean</h2>
+  <p class="lede">The pink band is the min–max envelope of Raw in each 20 ms frame; the bold line is Clean. The difference is what the filter must remove.</p>
   <div class="row" style="margin-top:14px">
-    <div class="seg" id="case"><button data-v="light">Rung nhẹ</button><button data-v="medium" aria-pressed="true">Rung vừa</button><button data-v="heavy">Rung nặng</button></div>
+    <div class="seg" id="case"><button data-v="light">Light vibration</button><button data-v="medium" aria-pressed="true">Medium vibration</button><button data-v="heavy">Heavy vibration</button></div>
     <div class="seg" id="sensor"><button data-v="gyro" aria-pressed="true">Gyro</button><button data-v="acc">Accel</button></div>
     <span class="key"><i style="background:var(--ink)"></i>Clean <i style="background:var(--acc);margin-left:8px"></i>Raw</span>
   </div>
   <div class="card" style="margin-top:12px">
-    <h3 id="tFull">Cả đoạn bay</h3>
-    <p class="note">Vùng tô xám là cửa sổ 1 s được phóng to bên dưới (quanh lúc xoay mạnh nhất).</p>
+    <h3 id="tFull">Whole segment</h3>
+    <p class="note">The grey area is the 1 s window zoomed below (around the strongest rotation).</p>
     <div class="fig full"><canvas id="cFull" data-time></canvas></div>
   </div>
   <div class="two">
-    <div class="card"><h3 id="tZoom">Phóng to 1 s, tần số mẫu gốc</h3><p class="note" id="nZoom"></p><div class="fig half"><canvas id="cZoom"></canvas></div></div>
-    <div class="card"><h3 id="tPsd">Phổ công suất, trục x</h3><p class="note">Các đỉnh là hài động cơ và cộng hưởng khung 140 Hz; Clean nằm gọn dưới vài chục Hz.</p><div class="fig half"><canvas id="cPsd"></canvas></div></div>
+    <div class="card"><h3 id="tZoom">1 s zoom, native sample rate</h3><p class="note" id="nZoom"></p><div class="fig half"><canvas id="cZoom"></canvas></div></div>
+    <div class="card"><h3 id="tPsd">Power spectrum, axis x</h3><p class="note">Peaks are motor harmonics and the 140 Hz frame resonance; Clean stays below a few tens of Hz.</p><div class="fig half"><canvas id="cPsd"></canvas></div></div>
   </div>
   <div class="card" style="margin-top:16px">
-    <h3 id="tFft">Phổ biên độ FFT của cửa sổ 1 s</h3>
+    <h3 id="tFft">FFT amplitude spectrum of the 1 s window</h3>
     <p class="note" id="nFft"></p>
     <div class="fig full"><canvas id="cFft"></canvas></div>
     <div class="read" id="pk"></div>
@@ -109,39 +109,39 @@ code{font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2>Mỗi file chứa gì</h2>
+  <h2>What each file contains</h2>
   <div class="two" style="margin-top:12px">
-    <div class="card scroll"><h3>Clean: <code>data/clean/&lt;đoạn bay&gt;.csv</code>, 400 Hz</h3>
-      <table><thead><tr><th>Cột</th><th>Đơn vị</th><th>Vai trò</th></tr></thead><tbody>
-        <tr><td><code>ang vel x,y,z</code></td><td>rad/s</td><td>gyro sạch</td></tr>
-        <tr><td><code>acc x,y,z</code></td><td>m/s²</td><td>accel sạch, hệ thân, gồm trọng lực</td></tr>
-        <tr><td><code>mot 1–4</code></td><td>rad/s</td><td>tốc độ động cơ, quyết định tần số rung</td></tr>
-        <tr><td><code>quat</code>, <code>vel</code>, <code>pos</code></td><td>–, m/s, m</td><td>tham chiếu hướng, vận tốc, vị trí</td></tr>
+    <div class="card scroll"><h3>Clean: <code>data/clean/&lt;segment&gt;.csv</code>, 400 Hz</h3>
+      <table><thead><tr><th>Column</th><th>Unit</th><th>Role</th></tr></thead><tbody>
+        <tr><td><code>ang vel x,y,z</code></td><td>rad/s</td><td>clean gyro</td></tr>
+        <tr><td><code>acc x,y,z</code></td><td>m/s²</td><td>clean accel, body frame, includes gravity</td></tr>
+        <tr><td><code>mot 1–4</code></td><td>rad/s</td><td>motor speed, sets the vibration frequency</td></tr>
+        <tr><td><code>quat</code>, <code>vel</code>, <code>pos</code></td><td>–, m/s, m</td><td>reference attitude, velocity, position</td></tr>
       </tbody></table></div>
-    <div class="card scroll"><h3>Raw: <code>data/advanced/&lt;ca&gt;/&lt;đoạn bay&gt;_input.npz</code> và <code>_truth.npz</code></h3>
-      <table><thead><tr><th>Khóa</th><th>Ý nghĩa</th><th>Bộ lọc đọc?</th></tr></thead><tbody>
-        <tr><td><code>t</code>, <code>gyro_meas</code>, <code>acc_meas</code></td><td>tín hiệu đo được, 2 kHz, một trục thời gian (định dạng UAV-IMU-COMMON)</td><td>có</td></tr>
-        <tr><td><code>motor_speed</code></td><td>RPM 4 động cơ, thứ tự COMMON (trước-trái, trước-phải, sau-phải, sau-trái)</td><td>có</td></tr>
-        <tr><td><code>gyro_true</code>, <code>acc_true</code> (file truth)</td><td>Clean nội suy, để chấm điểm</td><td>không</td></tr>
-        <tr><td><code>*_vib</code>, <code>*_noise</code>, <code>*_bias</code> (file truth)</td><td>phần rung, phần còn lại, bias thật</td><td>không</td></tr>
+    <div class="card scroll"><h3>Raw: <code>data/advanced/&lt;case&gt;/&lt;segment&gt;_input.npz</code> and <code>_truth.npz</code></h3>
+      <table><thead><tr><th>Key</th><th>Meaning</th><th>Filter may read?</th></tr></thead><tbody>
+        <tr><td><code>t</code>, <code>gyro_meas</code>, <code>acc_meas</code></td><td>measured signals, 2 kHz, one time base (UAV-IMU-COMMON format)</td><td>yes</td></tr>
+        <tr><td><code>motor_speed</code></td><td>speed of the 4 motors, COMMON order (front-left, front-right, rear-right, rear-left)</td><td>yes</td></tr>
+        <tr><td><code>gyro_true</code>, <code>acc_true</code> (file truth)</td><td>interpolated Clean, for scoring</td><td>no</td></tr>
+        <tr><td><code>*_vib</code>, <code>*_noise</code>, <code>*_bias</code> (file truth)</td><td>vibration, remainder, true bias</td><td>no</td></tr>
       </tbody></table></div>
   </div>
-  <p class="note" style="margin-top:14px">Nguồn: NeuroBEM, Bauersfeld et al., RSS 2021. Raw là bán tổng hợp; biên độ rung là giả định, chưa hiệu chuẩn với cảm biến thật. Dữ liệu trên trang đã hạ mẫu để hiển thị (Clean 100 Hz, đường bao Raw 20 ms).</p>
+  <p class="note" style="margin-top:14px">Source: NeuroBEM, Bauersfeld et al., RSS 2021. Raw is semi-synthetic; vibration amplitudes are assumptions, not calibrated against a real sensor. Data on this page are decimated for display (Clean 100 Hz, Raw envelope 20 ms).</p>
 </div></section>
 
 <script>
 {
-// Dữ liệu nhúng sẵn (bản standalone) hoặc tải qua fetch (khi chạy qua server).
+// Embedded data (standalone build) or fetched (when served).
 const getJSON = async p => { if (window.__DATA && p in window.__DATA) return window.__DATA[p]; const r = await fetch(p); if (!r.ok) throw new Error(r.status); return r.json(); };
 const S = {list: [], cur: null, data: null, t: 0, axis: 0, kase: "medium", sensor: "gyro"};
 const cache = {};
 const $ = id => document.getElementById(id);
-// Biến màu dùng light-dark(), canvas không đọc được chuỗi đó: cho trình duyệt quy đổi qua một phần tử ẩn.
+// Colour variables use light-dark(), which canvas cannot read: let the browser resolve them through a hidden element.
 const probe = document.createElement("i");
 probe.hidden = true; document.body.appendChild(probe);
 const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt = (v, d = 1) => Number.isFinite(v) ? v.toLocaleString("vi-VN", {minimumFractionDigits: d, maximumFractionDigits: d}) : "–";
+const fmt = (v, d = 1) => Number.isFinite(v) ? v.toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d}) : "–";
 
 function nice(lo, hi, n = 4) {
   const span = hi - lo || 1, step0 = span / n, p = 10 ** Math.floor(Math.log10(step0));
@@ -163,7 +163,7 @@ function minmax(arrs) {
   const pad = (hi - lo) * 0.06; return [lo - pad, hi + pad];
 }
 
-// Biểu đồ thời gian chung: lines [{y, dt, t0, color, w}], band {lo, hi, dt, color}
+// Shared time chart: lines [{y, dt, t0, color, w}], band {lo, hi, dt, color}
 function plot(c, o) {
   const [x, W, H] = prep(c), m = {l: 46, r: 10, t: 6, b: 20};
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
@@ -176,11 +176,11 @@ function plot(c, o) {
   for (const v of yt) {
     const yy = o.log ? m.t + (1 - (v - y0) / (y1 - y0)) * ph : Y(v);
     x.beginPath(); x.moveTo(m.l, yy); x.lineTo(W - m.r, yy); x.stroke();
-    x.fillText(o.log ? "1e" + v : v.toLocaleString("vi-VN"), m.l - 6, yy);
+    x.fillText(o.log ? "1e" + v : v.toLocaleString("en-US"), m.l - 6, yy);
   }
   x.textAlign = "center"; x.textBaseline = "top";
   const xt = nice(t0, t1, Math.max(2, Math.floor(pw / 80)));
-  for (const v of xt) x.fillText(v.toLocaleString("vi-VN") + (o.unit || ""), X(v), H - m.b + 4);
+  for (const v of xt) x.fillText(v.toLocaleString("en-US") + (o.unit || ""), X(v), H - m.b + 4);
   x.save(); x.beginPath(); x.rect(m.l, m.t, pw, ph); x.clip();
   if (o.shade) { x.fillStyle = css("--rule"); x.fillRect(X(o.shade[0]), m.t, X(o.shade[1]) - X(o.shade[0]), ph); }
   if (o.band) {
@@ -219,7 +219,7 @@ function drawTraj() {
   const [xl, xh] = minmax([P[0]]), [yl, yh] = minmax([P[1]]);
   const k = Math.min((W - 2 * pad) / (xh - xl), (H - 2 * pad) / (yh - yl));
   const ox = (W - k * (xh - xl)) / 2, oy = (H - k * (yh - yl)) / 2;
-  // x trước, y trái: vẽ x sang phải, y lên trên
+  // x forward, y left: draw x to the right, y upward
   const X = v => ox + (v - xl) * k, Y = v => H - oy - (v - yl) * k;
   const vmax = Math.max(...sp), lo = css("--low"), hi = css("--ink");
   x.lineWidth = 2.5; x.lineCap = "round";
@@ -229,7 +229,7 @@ function drawTraj() {
   }
   x.globalAlpha = 1;
   x.strokeStyle = hi; x.lineWidth = 2; x.beginPath(); x.arc(X(P[0][0]), Y(P[1][0]), 7, 0, 7); x.stroke();
-  // thước tỉ lệ
+  // scale bar
   const bar = nice(0, (W - 2 * pad) / k / 4, 1)[1] || 1;
   x.fillStyle = css("--mute"); x.font = "12px Inter, sans-serif"; x.fillRect(pad, H - 12, bar * k, 2);
   x.fillText(bar + " m", pad, H - 18);
@@ -242,8 +242,8 @@ function drawRead() {
   const D = S.data; if (!D) return;
   const i = Math.min(D.ov.speed.length - 1, Math.round(S.t / D.ov.dt)), g = D.ov.gyro, m = D.ov.mot;
   const mf = (m[0][i] + m[1][i] + m[2][i] + m[3][i]) / 4;
-  const items = [["Thời điểm", fmt(S.t, 2) + " s"], ["Tốc độ", fmt(D.ov.speed[i]) + " m/s"], ["Độ cao z", fmt(D.ov.pos[2][i]) + " m"],
-    ["Gyro x, y, z", g.map(a => fmt(a[i], 0)).join(" · ") + " °/s"], ["Động cơ TB", fmt(mf, 0) + " Hz"]];
+  const items = [["Time", fmt(S.t, 2) + " s"], ["Speed", fmt(D.ov.speed[i]) + " m/s"], ["Height z", fmt(D.ov.pos[2][i]) + " m"],
+    ["Gyro x, y, z", g.map(a => fmt(a[i], 0)).join(" · ") + " °/s"], ["Motor mean", fmt(mf, 0) + " Hz"]];
   $("read").innerHTML = items.map(([k, v]) => `<div>${esc(k)}<br><b>${esc(v)}</b></div>`).join("");
 }
 
@@ -262,21 +262,21 @@ function drawRaw() {
   const clean = s === "gyro" ? D.ov.gyro[a] : D.ov.acc[a], unit = s === "gyro" ? "°/s" : "m/s²";
   const lo = E[s][0][a], hi = E[s][1][a], T = (clean.length - 1) * D.ov.dt, Z = D.zoom;
   const ax = "xyz"[a], nm = s === "gyro" ? "Gyro" : "Accel";
-  $("tFull").textContent = `${nm} trục ${ax} (${unit}), cả đoạn bay`;
+  $("tFull").textContent = `${nm} axis ${ax} (${unit}), whole segment`;
   plot($("cFull"), {tr: [0, T], yr: minmax([lo, hi]), band: {lo, hi, dt: E.dt, color: acc}, lines: [{y: clean, dt: D.ov.dt, color: ink, w: 1.6}],
     shade: [Z.t0, Z.t0 + 1], cursor: S.t, unit: " s"});
   const fs = s === "gyro" ? Z.fs_gyro : Z.fs_acc, raw = Z[S.kase][s][a], tru = Z[s + "_true"][a];
-  $("tZoom").textContent = `${nm} trục ${ax}: 1 s ở ${fs.toLocaleString("vi-VN")} Hz`;
-  $("nZoom").textContent = `Từ ${fmt(Z.t0, 2)} s. Đường hồng là Raw, dao động nhanh là rung động cơ.`;
+  $("tZoom").textContent = `${nm} axis ${ax}: 1 s at ${fs.toLocaleString("en-US")} Hz`;
+  $("nZoom").textContent = `From ${fmt(Z.t0, 2)} s. Pink is Raw; the fast oscillation is motor vibration.`;
   plot($("cZoom"), {tr: [Z.t0, Z.t0 + 1], yr: minmax([raw, tru]), lines: [{y: raw, dt: 1 / fs, t0: Z.t0, color: acc, w: 1}, {y: tru, dt: 1 / fs, t0: Z.t0, color: ink, w: 2.2}], unit: " s"});
   const f = D.psd["f_" + s], pr = D.psd[S.kase][s], pc = D.psd.clean[s];
   const lg = v => Math.log10(Math.max(v, 1e-12)), all = pr.concat(pc.filter(v => v > 0)).map(lg);
   const ymax = Math.ceil(Math.max(...all)), ymin = Math.max(ymax - 9, Math.floor(Math.min(...all)));
-  $("tPsd").textContent = `Phổ công suất ${nm.toLowerCase()} trục x, (${unit})²/Hz`;
+  $("tPsd").textContent = `Power spectrum, ${nm.toLowerCase()} axis x, (${unit})²/Hz`;
   plot($("cPsd"), {tr: [0, f[f.length - 1]], yr: [ymin, ymax], log: true, lines: [{y: pr, x: f, color: acc, w: 1.2}, {y: pc, x: f, color: ink, w: 2}], unit: " Hz"});
 }
 
-// Phổ biên độ một phía: cửa sổ Hann, bù độ lợi cửa sổ, đệm 0 lên lũy thừa của 2.
+// One-sided amplitude spectrum: Hann window, window gain compensated, zero-padded to a power of 2.
 function fftAmp(y, fs) {
   const n = y.length, N = 4 * 2 ** Math.ceil(Math.log2(n)), re = new Float64Array(N), im = new Float64Array(N);
   const mean = y.reduce((a, b) => a + b, 0) / n; let ws = 0;
@@ -306,21 +306,21 @@ function drawFft() {
   const Z = D.zoom, s = S.sensor, a = S.axis, fs = s === "gyro" ? Z.fs_gyro : Z.fs_acc;
   const unit = s === "gyro" ? "°/s" : "m/s²", nm = s === "gyro" ? "Gyro" : "Accel";
   const R = fftAmp(Z[S.kase][s][a], fs), C = fftAmp(Z[s + "_true"][a], fs);
-  // tần số động cơ trung bình trong cửa sổ, để đánh dấu các bậc
+  // mean motor frequency in the window, to mark the orders
   const i0 = Math.round(Z.t0 / D.ov.dt), i1 = Math.min(D.ov.mot[0].length, i0 + Math.round(1 / D.ov.dt));
   let sum = 0, cnt = 0; for (const m of D.ov.mot) for (let i = i0; i < i1; i++) { sum += m[i]; cnt++; }
   const fm = sum / cnt, ink = css("--ink"), acc = css("--acc"), mute = css("--mute");
-  const marks = [1, 2, 3].map(k => ({f: k * fm, label: `${k}× ${Math.round(k * fm)} Hz`, color: mute})).concat([{f: 140, label: "khung 140 Hz", color: mute, row: 1}]);
+  const marks = [1, 2, 3].map(k => ({f: k * fm, label: `${k}× ${Math.round(k * fm)} Hz`, color: mute})).concat([{f: 140, label: "frame 140 Hz", color: mute, row: 1}]);
   const fmax = Math.min(fs / 2, s === "gyro" ? 1400 : 800);
   const kmax = R.f.findIndex(v => v > fmax), cut = kmax > 0 ? kmax : R.f.length;
   const amax = Math.max(...R.A.slice(Math.round(5 / (R.f[1] || 1)), cut));
-  $("tFft").textContent = `Phổ biên độ FFT: ${nm.toLowerCase()} trục ${"xyz"[a]}, cửa sổ 1 s, ${unit}`;
-  $("nFft").textContent = `Cửa sổ Hann, đệm 0 lên ${2 * (R.f.length - 1)} điểm. Vạch đứt là tần số động cơ trung bình trong cửa sổ (${Math.round(fm)} Hz) nhân 1, 2, 3, và cộng hưởng khung.`;
+  $("tFft").textContent = `FFT amplitude spectrum: ${nm.toLowerCase()} axis ${"xyz"[a]}, 1 s window, ${unit}`;
+  $("nFft").textContent = `Hann window, zero-padded to ${2 * (R.f.length - 1)} points. Dashed lines: mean motor frequency in the window (${Math.round(fm)} Hz) times 1, 2, 3, and the frame resonance.`;
   plot($("cFft"), {tr: [0, fmax], yr: [0, amax * 1.12], lines: [{y: R.A.slice(0, cut), x: R.f, color: acc, w: 1.3}, {y: C.A.slice(0, cut), x: C.f, color: ink, w: 2}], marks, unit: " Hz"});
-  // ba đỉnh lớn nhất của Raw trên 20 Hz, cách nhau ít nhất 15 Hz
+  // three largest Raw peaks above 20 Hz, at least 15 Hz apart
   const idx = [...R.A.keys()].filter(k => R.f[k] > 20 && R.f[k] < fmax && R.A[k] >= R.A[k - 1] && R.A[k] >= R.A[k + 1]).sort((p, q) => R.A[q] - R.A[p]);
   const pk = []; for (const k of idx) { if (pk.every(j => Math.abs(R.f[j] - R.f[k]) > 15)) pk.push(k); if (pk.length === 3) break; }
-  $("pk").innerHTML = pk.map((k, j) => `<div>Đỉnh ${j + 1}<br><b>${fmt(R.f[k], 0)} Hz · ${fmt(R.A[k], s === "gyro" ? 1 : 2)} ${unit}</b></div>`).join("");
+  $("pk").innerHTML = pk.map((k, j) => `<div>Peak ${j + 1}<br><b>${fmt(R.f[k], 0)} Hz · ${fmt(R.A[k], s === "gyro" ? 1 : 2)} ${unit}</b></div>`).join("");
 }
 
 function drawAll() { drawTraj(); drawRead(); drawTime(); drawRaw(); drawFft(); }
@@ -333,8 +333,8 @@ function renderChips() {
 }
 function renderFigs() {
   const f = S.list.find(v => v.name === S.cur); if (!f) return;
-  const items = [[f.name.replace("2021-", ""), "đoạn bay"], [fmt(f.T) + " s", "thời lượng"], [fmt(f.vmax) + " m/s", "tốc độ tối đa"],
-    [f.wmax.toLocaleString("vi-VN") + " °/s", "xoay nhanh nhất"], [fmt(f.amax_g) + " g", "gia tốc tối đa"], [`${f.f_lo}–${f.f_hi} Hz`, "động cơ (p1–p99)"]];
+  const items = [[f.name.replace("2021-", ""), "segment"], [fmt(f.T) + " s", "duration"], [fmt(f.vmax) + " m/s", "max speed"],
+    [f.wmax.toLocaleString("en-US") + " °/s", "max rotation rate"], [fmt(f.amax_g) + " g", "max acceleration"], [`${f.f_lo}–${f.f_hi} Hz`, "motors (p1–p99)"]];
   $("figs").innerHTML = items.map(([b, s], i) => `<div><b style="${i ? "" : "font-size:16px;white-space:normal;overflow-wrap:anywhere"}">${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
 }
 
@@ -344,7 +344,7 @@ async function select(name) {
     if (!cache[name]) { cache[name] = await getJSON(`data/${name}.json`); }
     if (S.cur !== name) return;
     S.data = cache[name]; S.t = S.data.zoom.t0 + 0.5; drawAll();
-  } catch (e) { $("read").innerHTML = `<div class="status">Không tải được dữ liệu đoạn bay (${esc(e.message)}).</div>`; }
+  } catch (e) { $("read").innerHTML = `<div class="status">Could not load segment data (${esc(e.message)}).</div>`; }
 }
 
 function seg(id, key, cast) {
@@ -374,7 +374,7 @@ mo.observe(document.documentElement, {attributes: true, attributeFilter: ["data-
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
 
 getJSON("data/index.json").then(list => {
-  S.list = list; select((list.find(f => f.role === "chính") || list[0]).name);
-}).catch(e => { $("chips").innerHTML = `<span class="status">Không tải được danh sách đoạn bay (${esc(e.message)}).</span>`; });
+  S.list = list; select((list.find(f => f.role === "main") || list[0]).name);
+}).catch(e => { $("chips").innerHTML = `<span class="status">Could not load the segment list (${esc(e.message)}).</span>`; });
 }
 </script>

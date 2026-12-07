@@ -1,3 +1,3 @@
-# Dữ liệu kiểm thử
+# Test data
 
-Chưa có. Kiểm thử hiện tại (`tests/test_generator.py`) tự tạo chuyến bay giả trong code, không cần file dữ liệu. Ca kiểm thử cho evaluator và thuật toán sẽ đặt ở đây, kèm đầu ra mong đợi.
+None yet. The current tests (`tests/test_generator.py`) build fake flights in code and need no data files. Test cases for the evaluator and the algorithm, with expected outputs, will go here.

@@ -1,17 +1,18 @@
-# Khai báo sử dụng AI
+# AI usage declaration
 
-Nhóm được dùng AI trong quá trình phát triển, nhưng phải tự kiểm chứng kết quả và chịu trách nhiệm về bài nộp.
+The team may use AI during development, but must verify the results and remains responsible for the submission.
 
-| Ngày | Công cụ / model | Mục đích | Phần bị ảnh hưởng | Cách nhóm kiểm chứng |
+| Date | Tool / model | Purpose | Affected parts | How the team verified |
 |---|---|---|---|---|
-| 2026-11-25 | Claude Code (Claude Opus) | Phân tích đề tài; tìm và so sánh dataset; đọc header log Betaflight của NeuroBEM | Lựa chọn dataset, `docs/data-model.md` | TODO |
-| 2026-11-25 | Claude Code (Claude Opus) | Viết script tải dữ liệu, generator Raw, mô hình BMI270, kiểm thử, hình kiểm tra | `src/data_generator/`, `tests/` | AI đã viết và chạy 15 test tự động, đối chiếu thông số với datasheet BMI270; nhóm: TODO |
-| 2026-12-02 | Claude Code (Claude Opus) | Thêm nhiễu băng rộng và cộng hưởng khung; soạn đặc tả chung; sắp xếp repo theo template | `src/data_generator/`, `docs/` | TODO |
-| 2026-12-04 | Claude Code (Claude Opus) | Đánh giá generator chung UAV-IMU-COMMON; soạn đề xuất v1.1 kèm bản vá; chuyển dữ liệu nhóm sang định dạng COMMON; trang trực quan INSANE và so sánh | `docs/`, `src/data_generator/`, `tests/`, `artifacts/` | AI đã chạy 9 test của COMMON và 18 test của nhóm, kiểm bằng công cụ vẽ của COMMON; nhóm: TODO |
+| 2026-11-25 | Claude Code (Claude Opus) | Topic analysis; searching and comparing datasets; reading the NeuroBEM Betaflight log header | Dataset choice, `docs/data-model.md` | TODO |
+| 2026-11-25 | Claude Code (Claude Opus) | Download script, Raw generator, BMI270 model, tests, check figures | `src/data_generator/`, `tests/` | AI wrote and ran 15 automated tests and checked parameters against the BMI270 datasheet; team: TODO |
+| 2026-12-02 | Claude Code (Claude Opus) | Broadband noise and frame resonance; shared specification; repository reorganised to the template | `src/data_generator/`, `docs/` | TODO |
+| 2026-12-04 | Claude Code (Claude Opus) | Review of the common generator UAV-IMU-COMMON; v1.1 proposal with patch; team data moved to the COMMON format; INSANE and comparison viewer pages | `docs/`, `src/data_generator/`, `tests/`, `artifacts/` | AI ran COMMON's 9 tests and the team's 18 tests, and checked with COMMON's plotting tool; team: TODO |
+| 2026-12-07 | Claude Code (Claude Opus) | Translated the repository into English; removed the Vietnamese duplicate of the interface specification | whole repository | AI reran the 18 tests and checked that regenerated data are unchanged; team: TODO |
 
-## Cam kết của nhóm
+## Team commitment
 
-Nhóm xác nhận toàn bộ mã nguồn, dữ liệu, kết quả và lập luận nộp lên đã được kiểm tra, hiểu rõ, và có thể giải thích khi thuyết trình và vấn đáp cá nhân.
+The team confirms that all submitted code, data, results and reasoning have been checked, are understood, and can be explained in the presentation and individual oral examination.
 
-Đại diện nhóm:
-Cập nhật lần cuối:
+Team representative:
+Last updated:

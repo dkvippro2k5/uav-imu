@@ -1,14 +1,14 @@
-<title>Đánh giá generator chung</title>
+<title>Common generator review</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: báo cáo đánh giá dữ liệu cho các nhóm
-   IDEA biên bản nghiệm thu: bảng tiêu chí đạt/thiếu, đối chiếu với dữ liệu bay thật, rồi danh sách việc cần làm
-   PICTURE phân bố tần số động cơ COMMON chồng lên NeuroBEM, cho thấy dải hẹp
-   COLOUR nền băng #dff1f7, mực #06222e; COMMON xanh, NeuroBEM cam, INSANE hồng; trạng thái có nhãn + ký hiệu
+/* VOICE work: data review report for all teams
+   IDEA acceptance record: pass/missing criteria table, comparison with real flight data, then a to-do list
+   PICTURE COMMON motor-frequency distribution over NeuroBEM, showing the narrow range
+   COLOUR ice background #dff1f7, ink #06222e; COMMON blue, NeuroBEM orange, INSANE pink; status shown with label + symbol
    TYPE Space Grotesk 500/700 + Inter
-   LAYOUT laptop: kết luận + bảng tiêu chí; ba biểu đồ so sánh; trình xem bộ dữ liệu; danh sách edge case */
+   LAYOUT laptop: conclusion + criteria table; three comparison charts; dataset viewer; edge-case list */
 :root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#ffffff,#0b2f3d);--ink:light-dark(#06222e,#e3f4f9);--mute:light-dark(#3e5f6c,#9dc2ce);--rule:light-dark(#c3dde6,#1e4a5a);--com:light-dark(#2a78d6,#5598e7);--nb:light-dark(#eb6834,#f08a5d);--real:light-dark(#e0145f,#ff5c9a);--s1:light-dark(#b7d3f6,#1c5cab);--s2:light-dark(#86b6ef,#3987e5);--s3:light-dark(#4f8fd8,#86b6ef);--shade:light-dark(#e8f3f7,#123a49);--good:#0ca30c;--warn:light-dark(#a86e00,#fab219);--bad:#d03b3b}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -67,68 +67,68 @@ code{font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 </style>
 
 <section class="band"><div class="wrap">
-  <h1>Đánh giá generator chung UAV-IMU-COMMON</h1>
-  <p class="lede" id="lede">Đang tải dữ liệu…</p>
+  <h1>Review of the common generator UAV-IMU-COMMON</h1>
+  <p class="lede" id="lede">Loading data…</p>
   <div class="card scroll" style="margin-top:18px">
-    <h3>Tiêu chí nghiệm thu</h3>
-    <p class="note">Đo trên 4 bộ dữ liệu mẫu của repo (hover, line, circle, demo, phiên bản 1.0.0), đối chiếu với NeuroBEM (8 đoạn bay thật) và INSANE (rung đo thật).</p>
-    <table><thead><tr><th>Tiêu chí</th><th>COMMON</th><th>Tham chiếu</th><th>Kết luận</th></tr></thead><tbody id="score"></tbody></table>
+    <h3>Acceptance criteria</h3>
+    <p class="note">Measured on the repository's 4 sample datasets (hover, line, circle, demo, version 1.0.0), compared with NeuroBEM (8 real flight segments) and INSANE (measured vibration).</p>
+    <table><thead><tr><th>Criterion</th><th>COMMON</th><th>Reference</th><th>Verdict</th></tr></thead><tbody id="score"></tbody></table>
   </div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2>So với dữ liệu bay thật</h2>
+  <h2>Compared with real flight data</h2>
   <div class="three">
-    <div class="card"><h3>Phân bố tần số quay động cơ</h3><p class="note">Tỉ lệ mẫu theo khoảng 10 Hz, gộp mọi động cơ và mọi bộ dữ liệu.</p><div class="fig mid"><canvas id="cHz"></canvas></div>
+    <div class="card"><h3>Motor rotation frequency distribution</h3><p class="note">Share of samples per 10 Hz bin, all motors and all datasets pooled.</p><div class="fig mid"><canvas id="cHz"></canvas></div>
       <div class="keys"><span class="key"><i style="background:var(--com)"></i>COMMON</span><span class="key"><i style="background:var(--nb)"></i>NeuroBEM</span></div></div>
-    <div class="card"><h3>Phân bố tốc độ xoay |gyro| (°/s)</h3><p class="note">Trục ngang dạng log. Đuôi bên phải là các pha cơ động gắt.</p><div class="fig mid"><canvas id="cW"></canvas></div>
+    <div class="card"><h3>Rotation rate |gyro| distribution (°/s)</h3><p class="note">Log horizontal axis. The right tail is aggressive manoeuvres.</p><div class="fig mid"><canvas id="cW"></canvas></div>
       <div class="keys"><span class="key"><i style="background:var(--com)"></i>COMMON</span><span class="key"><i style="background:var(--nb)"></i>NeuroBEM</span></div></div>
-    <div class="card"><h3>RMS rung accel theo tần số động cơ</h3><p class="note">Gộp 3 trục, dải 0–440 Hz, cửa sổ 1 s.</p><div class="fig mid"><canvas id="cRms"></canvas></div>
-      <div class="keys"><span class="key"><i class="dot" style="background:var(--com)"></i>COMMON</span><span class="key"><i class="dot" style="background:var(--real)"></i>INSANE thật</span><span class="key"><i style="background:var(--s3)"></i>Raw nhóm (nhẹ/vừa/nặng)</span></div></div>
+    <div class="card"><h3>Accel vibration RMS versus motor frequency</h3><p class="note">3 axes pooled, 0–440 Hz, 1 s windows.</p><div class="fig mid"><canvas id="cRms"></canvas></div>
+      <div class="keys"><span class="key"><i class="dot" style="background:var(--com)"></i>COMMON</span><span class="key"><i class="dot" style="background:var(--real)"></i>INSANE real</span><span class="key"><i style="background:var(--s3)"></i>Team Raw (light/medium/heavy)</span></div></div>
   </div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2>Xem từng bộ dữ liệu COMMON</h2>
+  <h2>COMMON datasets one by one</h2>
   <div class="chips" id="chips"></div>
   <div class="row">
     <div class="seg" id="sensor"><button data-v="gyro" aria-pressed="true">Gyro</button><button data-v="acc">Accel</button></div>
-    <div class="seg" id="axis"><button data-v="0" aria-pressed="true">Trục x</button><button data-v="1">Trục y</button><button data-v="2">Trục z</button></div>
+    <div class="seg" id="axis"><button data-v="0" aria-pressed="true">Axis x</button><button data-v="1">Axis y</button><button data-v="2">Axis z</button></div>
   </div>
   <div class="figs" id="figs"></div>
   <div class="two">
-    <div class="card"><h3>Quỹ đạo nhìn từ trên (x–y)</h3><p class="note" id="nTraj"></p><div class="fig tall"><canvas id="cTraj"></canvas></div></div>
-    <div class="card"><h3 id="tSig">Tín hiệu</h3><p class="note">Dải xanh: min–max của tín hiệu đo trong khung 20 ms. Đường đậm: tín hiệu sạch.</p><div class="fig mid"><canvas id="cSig"></canvas></div>
-      <p class="note" style="margin-top:6px">Tần số quay 4 động cơ (Hz)</p><div class="fig" style="height:120px"><canvas id="cHzT"></canvas></div></div>
+    <div class="card"><h3>Trajectory, top view (x–y)</h3><p class="note" id="nTraj"></p><div class="fig tall"><canvas id="cTraj"></canvas></div></div>
+    <div class="card"><h3 id="tSig">Signal</h3><p class="note">Blue band: min–max of the measured signal in 20 ms frames. Bold line: clean signal.</p><div class="fig mid"><canvas id="cSig"></canvas></div>
+      <p class="note" style="margin-top:6px">Rotation frequency of the 4 motors (Hz)</p><div class="fig" style="height:120px"><canvas id="cHzT"></canvas></div></div>
   </div>
   <div class="two">
-    <div class="card"><h3 id="tZoom">0,5 s mẫu gốc</h3><p class="note" id="nZoom"></p><div class="fig mid"><canvas id="cZoom"></canvas></div></div>
-    <div class="card"><h3 id="tFft">Phổ biên độ FFT của 0,5 s</h3><p class="note" id="nFft"></p><div class="fig mid"><canvas id="cFft"></canvas></div><div class="keys" id="pk"></div></div>
+    <div class="card"><h3 id="tZoom">0.5 s raw samples</h3><p class="note" id="nZoom"></p><div class="fig mid"><canvas id="cZoom"></canvas></div></div>
+    <div class="card"><h3 id="tFft">FFT amplitude spectrum of 0.5 s</h3><p class="note" id="nFft"></p><div class="fig mid"><canvas id="cFft"></canvas></div><div class="keys" id="pk"></div></div>
   </div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2>Cần bổ sung để dữ liệu thực tế hơn và có edge case</h2>
-  <p class="lede">Chia hai phần: sửa trong generator chung (common.yaml hoặc code, qua người quản lý repo), và edge case dựng được bằng quỹ đạo hoặc xử lý sau, phù hợp làm dữ liệu thách đấu.</p>
+  <h2>What to add for more realistic data and edge cases</h2>
+  <p class="lede">Two parts: changes in the common generator (common.yaml or code, through the repository maintainer), and edge cases that can be built with trajectories or post-processing, suitable as challenge data.</p>
   <div class="todo" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-    <div class="card"><h3><span class="st bad"><b>!</b>Sửa trong generator chung</span></h3><ol>
-      <li><b>Bốn động cơ không giống hệt nhau</b><span>Lúc treo cả 4 quay đúng 150,0 Hz nên rung cộng thành một sin duy nhất, RMS không đổi theo thời gian. Thêm lệch tốc độ vài Hz và lệch biên độ giữa các động cơ để có phách (beat) và các vạch sát nhau như drone thật.</span></li>
-      <li><b>Mô hình cảm biến</b><span>Chưa có bias và trôi bias, low-pass trong IMU, lượng tử 16 bit, giới hạn thang đo. Đây là thứ bộ lọc thật luôn phải chịu (BMI270: ±0,5 °/s, ±20 mg, 751/740 Hz).</span></li>
-      <li><b>Hiệu chuẩn biên độ rung</b><span>Ở 150 Hz COMMON khoảng 2,6–3,6 m/s² RMS, đo thật INSANE 7,6 m/s². Quy luật ∝ Ω² thì khớp (INSANE: RPM^1,92).</span></li>
-      <li><b>Nền băng rộng và cộng hưởng khung</b><span>Phổ hiện chỉ có vạch hài và nhiễu trắng. Thêm nhiễu băng rộng tăng theo RPM² và một đỉnh cộng hưởng cố định.</span></li>
-      <li><b>Trần RPM</b><span>thrust_to_weight = 2,5 giới hạn RPM ở 1,58 × lúc treo; drone đua như NeuroBEM lên đến 2,25 ×. Cân nhắc tăng nếu muốn mô phỏng drone nhanh.</span></li>
-      <li><b>RPM trong file input là giá trị chính xác</b><span>Telemetry thật trễ vài ms, có nhiễu và có lúc mất gói. Có thể thêm bản RPM suy giảm dùng chung.</span></li>
+    <div class="card"><h3><span class="st bad"><b>!</b>Changes in the common generator</span></h3><ol>
+      <li><b>Four motors that are not identical</b><span>At hover all 4 spin at exactly 150.0 Hz, so the vibration adds up to a single sinusoid with constant RMS. Add a few Hz of speed spread and amplitude spread between motors to get beating and close lines as on a real drone.</span></li>
+      <li><b>Sensor model</b><span>No bias or bias drift, on-chip low-pass, 16-bit quantization or range limit yet. A real filter always faces these (BMI270: ±0.5 °/s, ±20 mg, 751/740 Hz).</span></li>
+      <li><b>Vibration amplitude calibration</b><span>At 150 Hz COMMON gives about 2.6–3.6 m/s² RMS; INSANE measures 7.6 m/s². The ∝ Ω² law matches (INSANE: RPM^1.92).</span></li>
+      <li><b>Broadband floor and frame resonance</b><span>The spectrum has only harmonic lines and white noise. Add broadband noise growing with RPM² and a fixed resonance peak.</span></li>
+      <li><b>RPM ceiling</b><span>thrust_to_weight = 2.5 caps RPM at 1.58 × hover; a racing drone like NeuroBEM reaches 2.25 ×. Consider raising it to simulate fast drones.</span></li>
+      <li><b>RPM in the input file is exact</b><span>Real telemetry lags a few ms, is noisy and sometimes drops packets. A shared degraded RPM version could be added.</span></li>
     </ol></div>
-    <div class="card"><h3><span class="st warn"><b>!</b>Edge case cho dữ liệu thách đấu</span></h3><ol>
-      <li><b>Quỹ đạo gắt</b><span>Đã làm được bằng YAML: leo gấp, hạ nhanh gần không tải, vòng tròn nhỏ nghiêng 56° cho 53–237 Hz, có lúc động cơ bão hòa ở cả hai đầu.</span></li>
-      <li><b>Aliasing</b><span>fs = 2 kHz nên hài lớn nhất (≤ 712 Hz) không bao giờ gập. Hạ mẫu xuống 1 kHz hoặc 800 Hz không lọc chống chồng phổ.</span></li>
-      <li><b>Bão hòa cảm biến</b><span>Cắt tín hiệu ở thang đo nhỏ (ví dụ ±4 g) trong lúc rung mạnh, sinh lệch một chiều.</span></li>
-      <li><b>Hư hỏng một động cơ</b><span>Một cánh quạt sứt hoặc lệch tâm: một động cơ rung mạnh gấp nhiều lần.</span></li>
-      <li><b>Mất mẫu, rung lắc thời gian</b><span>Bản ghi thật INSANE mất mẫu khoảng 700 lần mỗi bản ghi; COMMON có lưới thời gian đều tuyệt đối.</span></li>
-      <li><b>Nhiễu loạn bên ngoài</b><span>Sai số bám quỹ đạo mẫu chỉ 0–17 mm: thêm gió giật, sụt pin (cùng lực đẩy cần RPM cao dần), thay đổi tải. Generator hiện không có, cần sửa code hoặc giả lập bằng quỹ đạo.</span></li>
+    <div class="card"><h3><span class="st warn"><b>!</b>Edge cases for challenge data</span></h3><ol>
+      <li><b>Aggressive trajectory</b><span>Already possible with YAML: steep climb, fast descent near idle, tight circle at 56° tilt give 53–237 Hz, with motors saturating at both ends at times.</span></li>
+      <li><b>Aliasing</b><span>With fs = 2 kHz the highest harmonic (≤ 712 Hz) never folds. Decimate to 1 kHz or 800 Hz without an anti-aliasing filter.</span></li>
+      <li><b>Sensor saturation</b><span>Clip the signal at a small range (e.g. ±4 g) during strong vibration, which creates a DC offset.</span></li>
+      <li><b>One damaged motor</b><span>A chipped or unbalanced propeller: one motor vibrates several times harder.</span></li>
+      <li><b>Dropped samples, timing jitter</b><span>Real INSANE records drop samples about 700 times each; COMMON has a perfectly uniform time grid.</span></li>
+      <li><b>External disturbances</b><span>Tracking error on the sample trajectories is only 0–17 mm: add gusts, battery sag (same thrust needs rising RPM), load changes. The generator has none of these; it needs code changes or emulation through trajectories.</span></li>
     </ol></div>
   </div>
-  <p class="note" style="margin-top:14px">Nguồn số liệu: repo UAV-IMU-COMMON v1.0.0 (chạy lại 4 cấu hình mẫu); NeuroBEM, Bauersfeld et al., RSS 2021; INSANE dataset, University of Klagenfurt. INSANE là drone khác, đứng yên, nên chỉ dùng để kiểm độ lớn và quy luật.</p>
+  <p class="note" style="margin-top:14px">Data sources: UAV-IMU-COMMON repository v1.0.0 (4 sample configurations rerun); NeuroBEM, Bauersfeld et al., RSS 2021; INSANE dataset, University of Klagenfurt. INSANE is a different drone at rest, so it is used only to check magnitude and trend.</p>
 </div></section>
 
 <script>
@@ -139,7 +139,7 @@ const $ = id => document.getElementById(id);
 const probe = document.createElement("i"); probe.hidden = true; document.body.appendChild(probe);
 const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt = (v, d = 1) => Number.isFinite(v) ? v.toLocaleString("vi-VN", {minimumFractionDigits: d, maximumFractionDigits: d}) : "–";
+const fmt = (v, d = 1) => Number.isFinite(v) ? v.toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d}) : "–";
 const sum = a => a.reduce((x, y) => x + y, 0);
 
 function nice(lo, hi, n = 4) {
@@ -169,10 +169,10 @@ function frame(c, o) {
   x.font = "12px Inter, sans-serif"; x.strokeStyle = css("--rule"); x.fillStyle = css("--mute"); x.lineWidth = 1;
   x.textAlign = "right"; x.textBaseline = "middle";
   const yt = o.ylog ? nice(y0, y1, 4).filter(Number.isInteger) : nice(y0, y1, H < 200 ? 2 : (H < 260 ? 3 : 4));
-  for (const v of yt) { const yy = m.t + (1 - (v - y0) / (y1 - y0)) * ph; x.beginPath(); x.moveTo(m.l, yy); x.lineTo(W - m.r, yy); x.stroke(); x.fillText(o.ylog ? "1e" + v : (o.yfmt ? o.yfmt(v) : v.toLocaleString("vi-VN")), m.l - 6, yy); }
+  for (const v of yt) { const yy = m.t + (1 - (v - y0) / (y1 - y0)) * ph; x.beginPath(); x.moveTo(m.l, yy); x.lineTo(W - m.r, yy); x.stroke(); x.fillText(o.ylog ? "1e" + v : (o.yfmt ? o.yfmt(v) : v.toLocaleString("en-US")), m.l - 6, yy); }
   x.textAlign = "center"; x.textBaseline = "top";
   const xt = o.xticks || (o.xlog ? nice(x0, x1, 3).filter(Number.isInteger).map(v => 10 ** v) : nice(x0, x1, Math.max(2, Math.floor(pw / 80))));
-  for (const v of xt) x.fillText(v.toLocaleString("vi-VN") + (o.xunit || ""), X(v), H - m.b + 4);
+  for (const v of xt) x.fillText(v.toLocaleString("en-US") + (o.xunit || ""), X(v), H - m.b + 4);
   x.save(); x.beginPath(); x.rect(m.l, m.t, pw, ph); x.clip();
   return {x, X, Y, m, pw, ph, W, H};
 }
@@ -205,7 +205,7 @@ function dftAmp(t, y, fmax, df = 0.5) {
   return {f, A};
 }
 
-const ST = {good: ["✓", "Đạt"], warn: ["!", "Lệch"], bad: ["✕", "Thiếu"]};
+const ST = {good: ["✓", "Pass"], warn: ["!", "Off"], bad: ["✕", "Missing"]};
 function renderScore() {
   const D = S.d.datasets, NB = S.d.neurobem, all = k => D.map(d => d.check[k]), st = k => D.map(d => d.stats[k]);
   const smp = D.filter(d => d.name !== "edge_aggressive"), edge = D.find(d => d.name === "edge_aggressive");
@@ -214,25 +214,25 @@ function renderScore() {
   const hov = D[0].hover_hz, eHz = edge ? [edge.stats.motor_p[0], edge.stats.motor_p[2]] : cHz;
   const ins150 = S.d.ref_real.find(r => r.level === "v40"), com150 = D.flatMap(d => d.rms_pts).filter(p => p[0] > 140 && p[0] < 160).map(p => p[1]);
   const rows = [
-    ["Tín hiệu đo = sạch + rung + nhiễu", `sai số lớn nhất ${Math.max(...all("sum_err_acc")).toExponential(0)}`, "đúng định nghĩa", "good"],
-    ["Tần số rung bám RPM, biên độ ∝ Ω²", "đúng theo code và 9 test của repo", `INSANE: RMS ∝ RPM^1,92`, "good"],
-    ["Mật độ nhiễu trắng", `σ accel ${fmt(D[0].check.noise_sigma_acc[0], 3)} m/s²`, "BMI270 160 µg/√Hz → 0,051", "good"],
-    ["Dải RPM của 4 quỹ đạo mẫu (p1–p99)", `${fmt(cHz[0], 0)}–${fmt(cHz[1], 0)} Hz = ${fmt(cHz[0] / hov, 2)}–${fmt(cHz[1] / hov, 2)} × lúc treo`, `NeuroBEM ${fmt(nbR[0], 2)}–${fmt(nbR[1], 2)} × lúc treo`, "warn"],
-    ["Dải RPM generator làm được", edge ? `quỹ đạo thử giới hạn: ${fmt(eHz[0], 0)}–${fmt(eHz[1], 0)} Hz = ${fmt(eHz[0] / hov, 2)}–${fmt(eHz[1] / hov, 2)} × lúc treo, chạm cả mức không tải và mức tối đa` : "–", "trần cứng 1,58 × lúc treo do thrust_to_weight = 2,5; NeuroBEM lên đến 2,25 ×", "warn"],
-    ["Cơ động gắt", `mẫu: ${fmt(Math.max(...smp.map(d => d.stats.gyro_max_dps)), 0)} °/s; thử giới hạn: ${edge ? fmt(edge.stats.gyro_max_dps, 0) : "–"} °/s, ${edge ? fmt(edge.stats.acc_max_g, 2) : "–"} g`, `NeuroBEM đến ${fmt(Math.max(...NB.map(n => n.gyro_max_dps)), 0)} °/s, ${fmt(Math.max(...NB.map(n => n.acc_max_g)), 1)} g`, "warn"],
-    ["Hạ độ cao nhanh, rơi tự do", "bị bộ kiểm tra khả thi chặn khi gia tốc xuống vượt khoảng 0,9 g (lực đẩy cần đổi chiều)", "drone thật có thể cắt ga, rơi, lật", "warn"],
-    ["Động cơ lệch nhau lúc treo", `lệch ${fmt(D[0].check.motor_spread_hover_hz, 1)} Hz: rung là một sin cố định`, "drone thật luôn lệch vài Hz, có phách", "bad"],
-    ["Biên độ rung ở ~150 Hz", `${fmt(Math.min(...com150), 1)}–${fmt(Math.max(...com150), 1)} m/s² RMS`, `INSANE ${fmt(ins150.lsm, 1)} m/s²`, "warn"],
-    ["Bias, trôi bias", `trung bình nhiễu ≈ ${fmt(Math.abs(D[0].check.noise_mean_acc[2]), 4)} m/s²`, "BMI270 đến ±20 mg (0,2 m/s²)", "bad"],
-    ["Bão hòa, lượng tử, low-pass IMU", `tối đa ${fmt(Math.max(...all("acc_meas_max_g")), 1)} g; giá trị float64 liên tục`, "±16 g, 16 bit, ~740 Hz", "bad"],
-    ["Aliasing", `hài lớn nhất ${fmt(Math.max(...all("max_harmonic_hz")), 0)} Hz < Nyquist 1.000 Hz`, "cần ít nhất một ca có aliasing", "bad"],
-    ["Nền băng rộng, cộng hưởng khung", "không có", "phổ thật có nền và đỉnh cố định", "bad"],
-    ["Nhiễu loạn, độ bám quỹ đạo", `sai số bám ${fmt(Math.min(...all("track_rms_mm")), 0)}–${fmt(Math.max(...all("track_rms_mm")), 0)} mm RMS`, "gió, sụt pin, hiệu ứng mặt đất", "warn"],
-    ["Lưới thời gian, mất mẫu", `jitter ${fmt(Math.max(...all("dt_jitter")) * 1e9, 1)} ns, không mất mẫu`, "INSANE LSM9DS1 ~700 chỗ mất mẫu", "warn"],
+    ["Measured = clean + vibration + noise", `largest error ${Math.max(...all("sum_err_acc")).toExponential(0)}`, "as defined", "good"],
+    ["Vibration frequency tracks RPM, amplitude ∝ Ω²", "correct per code and the repository's 9 tests", `INSANE: RMS ∝ RPM^1.92`, "good"],
+    ["White-noise density", `σ accel ${fmt(D[0].check.noise_sigma_acc[0], 3)} m/s²`, "BMI270 160 µg/√Hz → 0.051", "good"],
+    ["RPM range of the 4 sample trajectories (p1–p99)", `${fmt(cHz[0], 0)}–${fmt(cHz[1], 0)} Hz = ${fmt(cHz[0] / hov, 2)}–${fmt(cHz[1] / hov, 2)} × hover`, `NeuroBEM ${fmt(nbR[0], 2)}–${fmt(nbR[1], 2)} × hover`, "warn"],
+    ["RPM range the generator can reach", edge ? `stress-test trajectory: ${fmt(eHz[0], 0)}–${fmt(eHz[1], 0)} Hz = ${fmt(eHz[0] / hov, 2)}–${fmt(eHz[1] / hov, 2)} × hover, touching both idle and maximum` : "–", "hard ceiling 1.58 × hover from thrust_to_weight = 2.5; NeuroBEM reaches 2.25 ×", "warn"],
+    ["Aggressive manoeuvres", `samples: ${fmt(Math.max(...smp.map(d => d.stats.gyro_max_dps)), 0)} °/s; stress test: ${edge ? fmt(edge.stats.gyro_max_dps, 0) : "–"} °/s, ${edge ? fmt(edge.stats.acc_max_g, 2) : "–"} g`, `NeuroBEM up to ${fmt(Math.max(...NB.map(n => n.gyro_max_dps)), 0)} °/s, ${fmt(Math.max(...NB.map(n => n.acc_max_g)), 1)} g`, "warn"],
+    ["Fast descent, free fall", "rejected by the feasibility check when downward acceleration exceeds about 0.9 g (thrust would have to reverse)", "a real drone can cut throttle, drop, flip", "warn"],
+    ["Motor spread at hover", `spread ${fmt(D[0].check.motor_spread_hover_hz, 1)} Hz: vibration is one fixed sinusoid`, "a real drone always differs by a few Hz, with beating", "bad"],
+    ["Vibration amplitude at ~150 Hz", `${fmt(Math.min(...com150), 1)}–${fmt(Math.max(...com150), 1)} m/s² RMS`, `INSANE ${fmt(ins150.lsm, 1)} m/s²`, "warn"],
+    ["Bias, bias drift", `noise mean ≈ ${fmt(Math.abs(D[0].check.noise_mean_acc[2]), 4)} m/s²`, "BMI270 up to ±20 mg (0.2 m/s²)", "bad"],
+    ["Saturation, quantization, IMU low-pass", `max ${fmt(Math.max(...all("acc_meas_max_g")), 1)} g; continuous float64 values`, "±16 g, 16 bit, ~740 Hz", "bad"],
+    ["Aliasing", `highest harmonic ${fmt(Math.max(...all("max_harmonic_hz")), 0)} Hz < Nyquist 1,000 Hz`, "at least one case with aliasing is needed", "bad"],
+    ["Broadband floor, frame resonance", "none", "real spectra have a floor and fixed peaks", "bad"],
+    ["Disturbances, trajectory tracking", `tracking error ${fmt(Math.min(...all("track_rms_mm")), 0)}–${fmt(Math.max(...all("track_rms_mm")), 0)} mm RMS`, "wind, battery sag, ground effect", "warn"],
+    ["Time grid, dropped samples", `jitter ${fmt(Math.max(...all("dt_jitter")) * 1e9, 1)} ns, no dropped samples`, "INSANE LSM9DS1 ~700 dropped samples", "warn"],
   ];
   $("score").innerHTML = rows.map(([a, b, c, s]) => `<tr><td>${esc(a)}</td><td class="num">${esc(b)}</td><td>${esc(c)}</td><td><span class="st ${s}"><b>${ST[s][0]}</b>${ST[s][1]}</span></td></tr>`).join("");
   const n = k => rows.filter(r => r[3] === k).length;
-  $("lede").innerHTML = `Generator chung mô phỏng bay 6 bậc tự do rồi cộng <b>rung động cơ</b> và <b>nhiễu trắng</b>. Phần lõi đúng: tần số rung bám RPM, biên độ ∝ Ω² khớp đo thật. Nhưng dữ liệu <b>quá sạch</b>: không có bias, bão hòa, aliasing, nền băng rộng, và 4 động cơ giống hệt nhau. Bốn quỹ đạo mẫu chỉ dùng ${fmt(cHz[0], 0)}–${fmt(cHz[1], 0)} Hz; một quỹ đạo gắt tự viết đạt ${fmt(eHz[0], 0)}–${fmt(eHz[1], 0)} Hz, nên dải hẹp phần lớn do quỹ đạo, trừ trần 1,58 × lúc treo nằm trong common.yaml. ${n("good")} tiêu chí đạt, ${n("warn")} lệch, ${n("bad")} thiếu.`;
+  $("lede").innerHTML = `The common generator simulates 6-DOF flight, then adds <b>motor vibration</b> and <b>white noise</b>. The core is right: vibration frequency tracks RPM and amplitude ∝ Ω² matches measurements. But the data are <b>too clean</b>: no bias, saturation, aliasing or broadband floor, and the 4 motors are identical. The four sample trajectories use only ${fmt(cHz[0], 0)}–${fmt(cHz[1], 0)} Hz; a self-written aggressive trajectory reaches ${fmt(eHz[0], 0)}–${fmt(eHz[1], 0)} Hz, so the narrow range comes mostly from the trajectories, except the 1.58 × hover ceiling set in common.yaml. ${n("good")} criteria pass, ${n("warn")} off, ${n("bad")} missing.`;
 }
 
 function drawCompare() {
@@ -259,10 +259,10 @@ function renderChips() {
 function drawDataset() {
   const D = S.d.datasets.find(d => d.name === S.cur); if (!D) return;
   const s = D.stats, ax = "xyz"[S.axis], g = S.sensor === "gyro", u = g ? "°/s" : "m/s²", nm = g ? "Gyro" : "Accel";
-  $("figs").innerHTML = [[fmt(D.T, 1) + " s", "thời lượng"], [`${fmt(s.motor_p[0], 0)}–${fmt(s.motor_p[2], 0)} Hz`, "động cơ p1–p99"], [fmt(s.gyro_max_dps, 0) + " °/s", "xoay nhanh nhất"],
-    [fmt(s.acc_max_g, 2) + " g", "gia tốc tối đa"], [fmt(s.vib_rms_acc, 2) + " m/s²", "RMS rung accel"], [fmt(D.check.track_rms_mm, 1) + " mm", "sai số bám RMS"]]
+  $("figs").innerHTML = [[fmt(D.T, 1) + " s", "duration"], [`${fmt(s.motor_p[0], 0)}–${fmt(s.motor_p[2], 0)} Hz`, "motors p1–p99"], [fmt(s.gyro_max_dps, 0) + " °/s", "max rotation rate"],
+    [fmt(s.acc_max_g, 2) + " g", "max acceleration"], [fmt(s.vib_rms_acc, 2) + " m/s²", "accel vibration RMS"], [fmt(D.check.track_rms_mm, 1) + " mm", "tracking error RMS"]]
     .map(([b, t]) => `<div><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join("");
-  // quỹ đạo
+  // trajectory
   const P = D.ov.p, c = $("cTraj"), [x, W, H] = prep(c), pad = 18;
   const [xl, xh] = range([P[0]], .02), [yl, yh] = range([P[1]], .02);
   const span = Math.max(xh - xl, yh - yl, 1), k = Math.min(W - 2 * pad, H - 2 * pad) / span;
@@ -270,10 +270,10 @@ function drawDataset() {
   x.strokeStyle = css("--com"); x.lineWidth = 2.5; x.lineCap = "round"; x.beginPath();
   P[0].forEach((v, i) => i ? x.lineTo(X(v), Y(P[1][i])) : x.moveTo(X(v), Y(P[1][i]))); x.stroke();
   x.strokeStyle = css("--ink"); x.lineWidth = 2; x.beginPath(); x.arc(X(P[0][0]), Y(P[1][0]), 7, 0, 7); x.stroke();
-  $("nTraj").textContent = `Các đoạn: ${D.ov.seg_names.join(", ")}. Vòng tròn là điểm xuất phát.` + (xh - xl < 0.5 && yh - yl < 0.5 ? " Bộ này đứng yên tại chỗ." : "");
-  // tín hiệu
+  $("nTraj").textContent = `Segments: ${D.ov.seg_names.join(", ")}. The circle is the start.` + (xh - xl < 0.5 && yh - yl < 0.5 ? " This dataset stays in place." : "");
+  // signal
   const j = S.axis, T = (D.ov.hz[0].length - 1) * D.ov.dt, E = D.env[S.sensor], lo = E[0][j], hi = E[1][j], tru = D.ov[S.sensor][j];
-  $("tSig").textContent = `${nm} trục ${ax} (${u})`;
+  $("tSig").textContent = `${nm} axis ${ax} (${u})`;
   let F = frame($("cSig"), {xr: [0, T], yr: range([lo, hi]), xunit: " s"});
   F.x.fillStyle = css("--com"); F.x.globalAlpha = .35; F.x.beginPath();
   lo.forEach((v, i) => i ? F.x.lineTo(F.X(i * E.dt), F.Y(v)) : F.x.moveTo(F.X(0), F.Y(v)));
@@ -283,22 +283,22 @@ function drawDataset() {
   const mc = [css("--ink"), css("--com"), css("--nb"), css("--real")];
   F = frame($("cHzT"), {xr: [0, T], yr: range(D.ov.hz), xunit: " s"});
   D.ov.hz.forEach((h, i) => line(F, h.map((_, k2) => k2 * D.ov.dt), h, mc[i], 1.2)); F.x.restore();
-  // 0,5 s và FFT
+  // 0.5 s and FFT
   const Z = D.zoom, meas = Z[S.sensor + "_meas"][j], tz = Z[S.sensor + "_true"][j], tt = meas.map((_, i) => i / Z.fs);
-  $("tZoom").textContent = `${nm} trục ${ax}: 0,5 s ở ${fmt(Z.fs, 0)} Hz`;
-  $("nZoom").textContent = `Từ ${fmt(Z.t0, 2)} s. Xanh: tín hiệu đo; đậm: tín hiệu sạch.`;
+  $("tZoom").textContent = `${nm} axis ${ax}: 0.5 s at ${fmt(Z.fs, 0)} Hz`;
+  $("nZoom").textContent = `From ${fmt(Z.t0, 2)} s. Blue: measured signal; bold: clean signal.`;
   F = frame($("cZoom"), {xr: [0, 500], yr: range([meas, tz]), xunit: " ms"});
   line(F, tt.map(v => v * 1000), meas, css("--com"), 1); line(F, tt.map(v => v * 1000), tz, css("--ink"), 2); F.x.restore();
   const R = dftAmp(tt, meas, 700), amax = Math.max(...R.A.slice(20));
-  $("tFft").textContent = `Phổ biên độ FFT ${nm.toLowerCase()} trục ${ax}, 0,5 s (${u})`;
-  $("nFft").textContent = `Vạch đứt: tần số động cơ trung bình ${fmt(Z.hz_mean, 1)} Hz nhân 1, 2, 3.`;
+  $("tFft").textContent = `FFT amplitude spectrum, ${nm.toLowerCase()} axis ${ax}, 0.5 s (${u})`;
+  $("nFft").textContent = `Dashed lines: mean motor frequency ${fmt(Z.hz_mean, 1)} Hz times 1, 2, 3.`;
   F = frame($("cFft"), {xr: [0, 700], yr: [0, amax * 1.12], xunit: " Hz"});
   F.x.setLineDash([4, 4]); F.x.strokeStyle = css("--mute"); F.x.fillStyle = css("--mute"); F.x.lineWidth = 1; F.x.font = "12px Inter, sans-serif"; F.x.textAlign = "left"; F.x.textBaseline = "top";
   for (const kk of [1, 2, 3]) { const f = kk * Z.hz_mean; F.x.beginPath(); F.x.moveTo(F.X(f), F.m.t); F.x.lineTo(F.X(f), F.m.t + F.ph); F.x.stroke(); F.x.fillText(`${kk}×`, F.X(f) + 3, F.m.t + 2); }
   F.x.setLineDash([]); line(F, R.f, R.A, css("--com"), 1.5); F.x.restore();
   const idx = [...R.A.keys()].filter(i => R.f[i] > 20 && R.A[i] >= R.A[i - 1] && R.A[i] >= R.A[i + 1]).sort((a, b) => R.A[b] - R.A[a]), pk = [];
   for (const i of idx) { if (pk.every(q => Math.abs(R.f[q] - R.f[i]) > 12)) pk.push(i); if (pk.length === 3) break; }
-  $("pk").innerHTML = pk.map((i, n) => `<span class="key">Đỉnh ${n + 1}: <b style="color:var(--ink)">${fmt(R.f[i], 1)} Hz · ${fmt(R.A[i], g ? 2 : 3)} ${esc(u)}</b></span>`).join("");
+  $("pk").innerHTML = pk.map((i, n) => `<span class="key">Peak ${n + 1}: <b style="color:var(--ink)">${fmt(R.f[i], 1)} Hz · ${fmt(R.A[i], g ? 2 : 3)} ${esc(u)}</b></span>`).join("");
 }
 
 function drawAll() { if (S.d) { drawCompare(); drawDataset(); } }
@@ -315,6 +315,6 @@ const ro = new ResizeObserver(() => drawAll()); document.querySelectorAll(".fig"
 const mo = new MutationObserver(() => drawAll()); mo.observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
 getJSON("data/review.json").then(d => { S.d = d; renderScore(); renderChips(); drawAll(); })
-  .catch(e => { $("lede").textContent = `Không tải được dữ liệu (${e.message}).`; });
+  .catch(e => { $("lede").textContent = `Could not load data (${e.message}).`; });
 }
 </script>

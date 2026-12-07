@@ -1,26 +1,26 @@
-# Thông tin nhóm
+# Team information
 
-- Mã nhóm: TODO (Team-xx, trùng tên thư mục trên Google Drive)
-- Đề tài: 2. UAV IMU Vibration Suppression
-- Phiên bản giao diện hiện tại: 0.2.1 (xem [docs/interface.md](docs/interface.md))
-- Người liên hệ: TODO
+- Team code: TODO (Team-xx, same as the folder name on Google Drive)
+- Topic: 2. UAV IMU Vibration Suppression
+- Current interface version: 0.2.2 (see [docs/interface.md](docs/interface.md))
+- Contact: TODO
 
-## Thành viên
+## Members
 
-| Họ tên | MSSV | Nhiệm vụ chính | GitHub |
+| Name | Student ID | Main task | GitHub |
 |---|---|---|---|
 |  |  |  |  |
 |  |  |  |  |
 |  |  |  |  |
 |  |  |  |  |
 
-## Phân công ban đầu
+## Initial assignment
 
-Đây chỉ là kế hoạch ban đầu; mọi thay đổi ghi vào nhật ký làm việc.
+This is only the initial plan; record any change in the work log.
 
-| Hạng mục | Người phụ trách | Hỗ trợ |
+| Area | Owner | Support |
 |---|---|---|
-| Generator dữ liệu |  |  |
-| Thuật toán |  |  |
-| Evaluator / kiểm thử |  |  |
-| Tài liệu / demo |  |  |
+| Data generator |  |  |
+| Algorithm |  |  |
+| Evaluator / tests |  |  |
+| Documentation / demo |  |  |

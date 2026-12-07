@@ -1,9 +1,9 @@
-"""Xuất dữ liệu cho trang so sánh rung giả lập (NeuroBEM + generator) với rung thật (INSANE).
+"""Export data for the page comparing simulated vibration (NeuroBEM + generator) with real vibration (INSANE).
 
     python -m src.data_generator.export_compare
 
-Cần chạy trước: make_data (Raw) và artifacts/insane_viewer/export_insane.py (dữ liệu INSANE đã xuất).
-Chỉ so accel (đơn vị m/s² chắc chắn ở cả hai nguồn); gyro của INSANE không ghi đơn vị.
+Run first: make_data (Raw) and artifacts/insane_viewer/export_insane.py (exported INSANE data).
+Only accel is compared (units are certainly m/s² in both sources); INSANE gyro units are not stated.
 """
 import json
 import sys
@@ -19,12 +19,12 @@ from .paths import NOMINAL_CASES, ROOT, case_prefix
 
 INSANE = ROOT / "artifacts" / "insane_viewer" / "data"
 OUT = ROOT / "artifacts" / "compare_viewer" / "data"
-BAND = 440.0  # Hz, gần Nyquist của LSM9DS1 (~893 Hz) để hai bên cùng dải
-WIN = 2.0     # s, cửa sổ ghép theo tần số
+BAND = 440.0  # Hz, near the LSM9DS1 Nyquist (~893 Hz) so both sides cover the same band
+WIN = 2.0     # s, window matched by frequency
 
 
 def vib_error(z, sos):
-    """Phần rung + nhiễu của accel giả lập: meas − true, giới hạn 0–BAND Hz."""
+    """Vibration + noise of the simulated accel: meas − true, limited to 0–BAND Hz."""
     e = z["acc_meas"].astype(float) - z["acc_true"].astype(float)
     return signal.sosfiltfilt(sos, e, axis=0)
 
@@ -36,7 +36,7 @@ def main():
     raw = {c: {n: load_pair(case_prefix(c, n)) for n in flights} for c in NOMINAL_CASES}
     err = {c: {n: vib_error(raw[c][n], sos) for n in flights} for c in NOMINAL_CASES}
 
-    # 1) RMS theo tần số động cơ: cửa sổ 1 s, gom theo khoảng 10 Hz
+    # 1) RMS versus motor frequency: 1 s windows, binned by 10 Hz
     bins = np.arange(50, 450, 10)
     pts = {c: [[] for _ in bins] for c in NOMINAL_CASES}
     for n in flights:
@@ -53,7 +53,7 @@ def main():
     curve = {c: [{"f": float(bins[k] + 5), "rms": float(np.median(v)), "n": len(v)}
                  for k, v in enumerate(pts[c]) if len(v) >= 3] for c in NOMINAL_CASES}
 
-    # 2) Ghép từng mức INSANE với đoạn NeuroBEM có tần số động cơ gần nhất và ổn định nhất
+    # 2) Match each INSANE level with the NeuroBEM stretch whose motor frequency is closest and steadiest
     clean = {n: load_flight(n) for n in flights}
     idx = json.loads((INSANE / "index.json").read_text(encoding="utf-8"))
     levels = []
@@ -87,21 +87,21 @@ def main():
             f, p = signal.welch(e[:, 2] - e[:, 2].mean(), FS_OUT, nperseg=512)
             keep = f <= 450
             nz = int(0.5 * FS_OUT)
-            zz = e[:nz, 2] - e[:nz, 2].mean()  # 0,5 s
+            zz = e[:nz, 2] - e[:nz, 2].mean()  # 0.5 s
             lv["syn"][c] = {"rms": float(np.sqrt(np.sum(e.var(0)))),
                             "psd_f": np.round(f[keep], 2).tolist(),
                             "psd_z": [float(f"{v:.3g}") for v in p[keep]],
                             "zoom_z": np.round(zz, 3).tolist()}
         levels.append(lv)
-        print(L["level"], f"f1 {f1} Hz  ghép {n} @ {ts:.1f}s  f {fmean:.0f}±{fspread:.0f} Hz",
-              "thật", round(lv["real"]["rms"], 2), "giả lập", {c: round(lv["syn"][c]["rms"], 2) for c in NOMINAL_CASES})
+        print(L["level"], f"f1 {f1} Hz  matched {n} @ {ts:.1f}s  f {fmean:.0f}±{fspread:.0f} Hz",
+              "real", round(lv["real"]["rms"], 2), "simulated", {c: round(lv["syn"][c]["rms"], 2) for c in NOMINAL_CASES})
 
     real_pts = [{"level": L["level"], "f1": L["f1"], "lsm": float(np.sqrt(np.sum(np.square(L["lsm"]["std"][:3])))),
                  "px4": float(np.sqrt(np.sum(np.square(L["px4"]["std"][:3]))))} for L in idx["levels"]]
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "compare.json").write_text(json.dumps({"band": BAND, "win": WIN, "syn_fs": FS_OUT, "curve": curve, "real": real_pts,
                                                   "levels": levels}, separators=(",", ":")), encoding="utf-8")
-    print("ghi", OUT / "compare.json", f"{(OUT / 'compare.json').stat().st_size / 1e3:.0f} kB")
+    print("wrote", OUT / "compare.json", f"{(OUT / 'compare.json').stat().st_size / 1e3:.0f} kB")
 
 
 if __name__ == "__main__":

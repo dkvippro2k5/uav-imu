@@ -1,14 +1,14 @@
-<title>So sánh rung giả lập và thật</title>
+<title>Simulated versus real vibration</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: kiểm chứng mô hình rung cho nhóm
-   IDEA phiếu đối chiếu: mô hình đặt cạnh phép đo, cùng thước, cùng dải tần
-   PICTURE RMS rung theo tần số quay: chấm thật, ba đường giả lập
-   COLOUR nền băng #dff1f7, mực #06222e, hồng cho đo thật, ba bậc xanh cho giả lập nhẹ/vừa/nặng; đêm #06222e
+/* VOICE work: vibration model check for the team
+   IDEA comparison sheet: model beside measurement, same scale, same band
+   PICTURE vibration RMS versus rotation frequency: real dots, three simulated lines
+   COLOUR ice background #dff1f7, ink #06222e, pink for real, three blues for simulated light/medium/heavy; night #06222e
    TYPE Space Grotesk 500/700 + Inter
-   LAYOUT laptop: biểu đồ chính trái, bảng tỉ số phải; dưới là chọn mức và cặp dạng sóng + phổ; điện thoại xếp chồng */
+   LAYOUT laptop: main chart left, ratio table right; level picker and waveform + spectrum pairs below; stacked on phone */
 :root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#ffffff,#0b2f3d);--ink:light-dark(#06222e,#e3f4f9);--mute:light-dark(#3e5f6c,#9dc2ce);--rule:light-dark(#c3dde6,#1e4a5a);--real:light-dark(#e0145f,#ff5c9a);--px4:light-dark(#8a6d00,#e3c35a);--s1:light-dark(#86b6ef,#2f6fc0);--s2:light-dark(#2a78d6,#5598e7);--s3:light-dark(#104281,#b7d3f6);--shade:light-dark(#e8f3f7,#123a49)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -63,44 +63,44 @@ li{margin:4px 0}
 </style>
 
 <section class="band"><div class="wrap">
-  <h1>Rung giả lập so với rung thật</h1>
-  <p class="lede" id="lede">Đang tải dữ liệu…</p>
+  <h1>Simulated versus real vibration</h1>
+  <p class="lede" id="lede">Loading data…</p>
   <div class="top">
     <div class="card">
-      <h3>RMS rung accel (gộp 3 trục, dải 0–440 Hz) theo tần số quay động cơ</h3>
-      <p class="note">Đường xanh: Raw giả lập từ NeuroBEM, trung vị các cửa sổ 1 s có cùng tần số động cơ. Chấm: phép đo thật INSANE ở sáu mức ga.</p>
+      <h3>Accel vibration RMS (3 axes pooled, 0–440 Hz) versus motor rotation frequency</h3>
+      <p class="note">Blue lines: simulated Raw from NeuroBEM, median of 1 s windows with the same motor frequency. Dots: real INSANE measurements at six throttle levels.</p>
       <div class="fig big"><canvas id="cMain"></canvas></div>
       <div class="keys">
-        <span class="key"><i class="dot" style="background:var(--real)"></i>INSANE LSM9DS1 (thật)</span>
-        <span class="key"><i class="dot" style="background:var(--px4)"></i>INSANE PX4, đã lọc</span>
-        <span class="key"><i style="background:var(--s1)"></i>Giả lập nhẹ</span>
-        <span class="key"><i style="background:var(--s2)"></i>Giả lập vừa</span>
-        <span class="key"><i style="background:var(--s3)"></i>Giả lập nặng</span>
+        <span class="key"><i class="dot" style="background:var(--real)"></i>INSANE LSM9DS1 (real)</span>
+        <span class="key"><i class="dot" style="background:var(--px4)"></i>INSANE PX4, filtered</span>
+        <span class="key"><i style="background:var(--s1)"></i>Simulated light</span>
+        <span class="key"><i style="background:var(--s2)"></i>Simulated medium</span>
+        <span class="key"><i style="background:var(--s3)"></i>Simulated heavy</span>
       </div>
     </div>
     <div class="card scroll">
-      <h3>Tỉ số thật / giả lập tại cùng tần số</h3>
-      <p class="note">RMS accel (m/s²). Tỉ số > 1 nghĩa là rung thật mạnh hơn ca giả lập đó.</p>
-      <table><thead><tr><th>Mức</th><th>f₁ Hz</th><th>Thật</th><th>÷ nhẹ</th><th>÷ vừa</th><th>÷ nặng</th></tr></thead><tbody id="tbl"></tbody></table>
-      <p class="note" style="margin-top:8px">Mức có dấu – là mức không ghép được: NeuroBEM không có đoạn bay nào giữ động cơ chậm như vậy.</p>
+      <h3>Real / simulated ratio at the same frequency</h3>
+      <p class="note">Accel RMS (m/s²). A ratio > 1 means real vibration is stronger than that simulated case.</p>
+      <table><thead><tr><th>Level</th><th>f₁ Hz</th><th>Real</th><th>÷ light</th><th>÷ medium</th><th>÷ heavy</th></tr></thead><tbody id="tbl"></tbody></table>
+      <p class="note" style="margin-top:8px">Levels marked – could not be matched: no NeuroBEM segment keeps the motors that slow.</p>
     </div>
   </div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2>Đặt cạnh nhau ở cùng tần số quay</h2>
+  <h2>Side by side at the same rotation frequency</h2>
   <div class="chips" id="chips"></div>
-  <div class="row"><span class="note">Ca giả lập:</span>
-    <div class="seg" id="case"><button data-v="light">Nhẹ</button><button data-v="medium" aria-pressed="true">Vừa</button><button data-v="heavy">Nặng</button></div>
+  <div class="row"><span class="note">Simulated case:</span>
+    <div class="seg" id="case"><button data-v="light">Light</button><button data-v="medium" aria-pressed="true">Medium</button><button data-v="heavy">Heavy</button></div>
   </div>
   <div class="match" id="match"></div>
   <div class="three">
-    <div class="card"><h3>Thật: INSANE LSM9DS1, accel z</h3><p class="note" id="nReal"></p><div class="fig mid"><canvas id="cReal"></canvas></div></div>
-    <div class="card"><h3 id="tSyn">Giả lập, accel z</h3><p class="note" id="nSyn"></p><div class="fig mid"><canvas id="cSyn"></canvas></div></div>
-    <div class="card"><h3>Phổ công suất accel z, (m/s²)²/Hz</h3><p class="note">Vạch đứt: f₁ nhân 1, 2. Cùng trục tần số đến 446 Hz (Nyquist của LSM9DS1).</p><div class="fig mid"><canvas id="cPsd"></canvas></div></div>
+    <div class="card"><h3>Real: INSANE LSM9DS1, accel z</h3><p class="note" id="nReal"></p><div class="fig mid"><canvas id="cReal"></canvas></div></div>
+    <div class="card"><h3 id="tSyn">Simulated, accel z</h3><p class="note" id="nSyn"></p><div class="fig mid"><canvas id="cSyn"></canvas></div></div>
+    <div class="card"><h3>Accel z power spectrum, (m/s²)²/Hz</h3><p class="note">Dashed lines: f₁ times 1, 2. Same frequency axis up to 446 Hz (LSM9DS1 Nyquist).</p><div class="fig mid"><canvas id="cPsd"></canvas></div></div>
   </div>
   <div class="card" style="margin-top:16px">
-    <h3>Phổ biên độ FFT accel z, cửa sổ 0,5 s (m/s²)</h3>
+    <h3>Accel z FFT amplitude spectrum, 0.5 s window (m/s²)</h3>
     <p class="note" id="nFft"></p>
     <div class="fig mid"><canvas id="cFft"></canvas></div>
     <div class="keys" id="pkFft"></div>
@@ -109,27 +109,27 @@ li{margin:4px 0}
 
 <section class="band" style="padding-top:0"><div class="wrap">
   <div class="card">
-    <h3>So sánh này công bằng đến đâu</h3>
+    <h3>How fair is this comparison</h3>
     <ul class="note">
-      <li><b>Cùng đại lượng:</b> phần rung của accel. Với INSANE là tín hiệu trừ trung bình lúc drone đứng yên; với giả lập là Raw trừ Clean.</li>
-      <li><b>Cùng dải tần:</b> giả lập được lọc còn 0–440 Hz cho khớp LSM9DS1 (~893 Hz). Ở INSANE, hài trên Nyquist có thể đã gập vào dải này.</li>
-      <li><b>Khác điều kiện:</b> INSANE là drone khác, đứng yên trên mặt đất, cảm biến gắn có thể không có giảm chấn; NeuroBEM là drone 5 inch đang bay. Vì vậy chỉ nên dùng để kiểm độ lớn và quy luật, không dùng làm thông số chính xác.</li>
-      <li><b>Đường giả lập phồng lên quanh 140 Hz</b> là do cộng hưởng khung ×4 mà mô hình thêm vào; dữ liệu thật không có đỉnh cố định như vậy.</li>
+      <li><b>Same quantity:</b> the vibration part of the accel. For INSANE, the signal minus its mean with the drone at rest; for the simulation, Raw minus Clean.</li>
+      <li><b>Same band:</b> the simulation is filtered to 0–440 Hz to match the LSM9DS1 (~893 Hz). In INSANE, harmonics above Nyquist may have folded into this band.</li>
+      <li><b>Different conditions:</b> INSANE is a different drone, standing on the ground, with a sensor mount that may have no damping; NeuroBEM is a 5-inch drone in flight. Use this to check magnitude and trend only, not as exact parameters.</li>
+      <li><b>The simulated lines bulge around 140 Hz</b> because of the ×4 frame resonance the model adds; real data have no such fixed peak.</li>
     </ul>
   </div>
 </div></section>
 
 <script>
 {
-// Dữ liệu nhúng sẵn (bản standalone) hoặc tải qua fetch (khi chạy qua server).
+// Embedded data (standalone build) or fetched (when served).
 const getJSON = async p => { if (window.__DATA && p in window.__DATA) return window.__DATA[p]; const r = await fetch(p); if (!r.ok) throw new Error(r.status); return r.json(); };
 const S = {d: null, lv: "v60", kase: "medium"};
 const $ = id => document.getElementById(id);
 const probe = document.createElement("i"); probe.hidden = true; document.body.appendChild(probe);
 const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt = (v, d = 1) => Number.isFinite(v) ? v.toLocaleString("vi-VN", {minimumFractionDigits: d, maximumFractionDigits: d}) : "–";
-const CASES = {light: ["Nhẹ", "--s1"], medium: ["Vừa", "--s2"], heavy: ["Nặng", "--s3"]};
+const fmt = (v, d = 1) => Number.isFinite(v) ? v.toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d}) : "–";
+const CASES = {light: ["Light", "--s1"], medium: ["Medium", "--s2"], heavy: ["Heavy", "--s3"]};
 const ok = L => Math.abs(L.match.f_mean - L.f1) <= 0.1 * L.f1;
 
 function nice(lo, hi, n = 4) {
@@ -152,9 +152,9 @@ function frame(c, o) {
   x.font = "12px Inter, sans-serif"; x.strokeStyle = css("--rule"); x.fillStyle = css("--mute"); x.lineWidth = 1;
   x.textAlign = "right"; x.textBaseline = "middle";
   const yt = o.log ? nice(y0, y1, 4).filter(Number.isInteger) : nice(y0, y1, H < 260 ? 3 : 5);
-  for (const v of yt) { const yy = m.t + (1 - (v - y0) / (y1 - y0)) * ph; x.beginPath(); x.moveTo(m.l, yy); x.lineTo(W - m.r, yy); x.stroke(); x.fillText(o.log ? "1e" + v : v.toLocaleString("vi-VN"), m.l - 6, yy); }
+  for (const v of yt) { const yy = m.t + (1 - (v - y0) / (y1 - y0)) * ph; x.beginPath(); x.moveTo(m.l, yy); x.lineTo(W - m.r, yy); x.stroke(); x.fillText(o.log ? "1e" + v : v.toLocaleString("en-US"), m.l - 6, yy); }
   x.textAlign = "center"; x.textBaseline = "top";
-  for (const v of nice(x0, x1, Math.max(2, Math.floor(pw / 80)))) x.fillText(v.toLocaleString("vi-VN") + (o.xunit || ""), X(v), H - m.b + 4);
+  for (const v of nice(x0, x1, Math.max(2, Math.floor(pw / 80)))) x.fillText(v.toLocaleString("en-US") + (o.xunit || ""), X(v), H - m.b + 4);
   x.save(); x.beginPath(); x.rect(m.l, m.t, pw, ph); x.clip();
   return {x, X, Y, m, pw, ph, W, H};
 }
@@ -173,7 +173,7 @@ function drawMain() {
   const F = frame($("cMain"), {xr: [40, 450], yr: [0, Math.ceil(ymax / 5) * 5 + 2], xunit: " Hz"});
   for (const c of Object.keys(CASES)) { const P = D.curve[c]; line(F, P.map(p => p.f), P.map(p => p.rms), css(CASES[c][1]), 2.2); }
   for (const r of D.real) { dot(F, r.f1, r.px4, css("--px4"), 5); dot(F, r.f1, r.lsm, css("--real"), r.level === S.lv ? 8 : 6); }
-  // nhãn cuối đường
+  // end-of-line labels
   const x = F.x; x.font = "12px Inter, sans-serif"; x.textAlign = "right"; x.textBaseline = "bottom";
   for (const c of Object.keys(CASES)) { const P = D.curve[c], p = P[P.length - 1]; x.fillStyle = css("--ink"); x.fillText(CASES[c][0], F.X(p.f) - 2, F.Y(p.rms) - 4); }
   x.textAlign = "left";
@@ -186,7 +186,7 @@ function renderStatic() {
   const D = S.d, L = D.levels.filter(ok);
   const r = L.map(l => l.real.rms / l.syn.medium.rms), lo = Math.min(...r), hi = Math.max(...r);
   const last = L[L.length - 1];
-  $("lede").innerHTML = `Raw của nhóm được sinh từ chuyến bay NeuroBEM cộng rung theo mô hình; INSANE là rung đo thật trên một drone khác. Ở các tần số ghép được (${L.map(l => fmt(l.f1, 0)).join(", ")} Hz), rung thật bằng <b>${fmt(lo)}–${fmt(hi)} lần ca giả lập vừa</b>. Ở ${fmt(last.f1, 0)} Hz, rung thật (${fmt(last.real.rms)} m/s²) còn <b>${last.real.rms > last.syn.heavy.rms ? "vượt" : "dưới"} ca nặng</b> (${fmt(last.syn.heavy.rms)} m/s²). Rung thật tăng đều theo tốc độ quay, còn mô hình gần như phẳng vì cộng hưởng 140 Hz kéo phần tần số thấp lên.`;
+  $("lede").innerHTML = `The team's Raw is generated from NeuroBEM flights plus modelled vibration; INSANE is real vibration measured on a different drone. At the matched frequencies (${L.map(l => fmt(l.f1, 0)).join(", ")} Hz), real vibration is <b>${fmt(lo)}–${fmt(hi)} times the simulated medium case</b>. At ${fmt(last.f1, 0)} Hz, real vibration (${fmt(last.real.rms)} m/s²) is <b>${last.real.rms > last.syn.heavy.rms ? "above" : "below"} the heavy case</b> (${fmt(last.syn.heavy.rms)} m/s²). Real vibration rises steadily with rotation speed, while the model is nearly flat because the 140 Hz resonance lifts the low-frequency part.`;
   $("tbl").innerHTML = D.levels.map(l => {
     const g = ok(l), c = k => g ? `<td>${fmt(l.real.rms / l.syn[k].rms, 2)}</td>` : `<td class="na">–</td>`;
     return `<tr class="${l.level === S.lv ? "on" : ""}"><td>${esc(l.level)}</td><td>${fmt(l.f1, 0)}</td><td>${fmt(l.real.rms)}</td>${c("light")}${c("medium")}${c("heavy")}</tr>`;
@@ -197,19 +197,19 @@ function renderStatic() {
 function drawPair() {
   const L = S.d.levels.find(l => l.level === S.lv), Y = L.syn[S.kase], g = ok(L), M = L.match;
   $("match").innerHTML = g
-    ? `Ghép với <b>${esc(M.flight)}</b> từ ${fmt(M.t0)} s: tần số động cơ trung bình <b>${fmt(M.f_mean)} Hz</b> (± ${fmt(M.f_spread)} Hz), so với f₁ = ${fmt(L.f1)} Hz của INSANE.`
-    : `<div class="warn">Không ghép được: đoạn NeuroBEM gần nhất có động cơ ở ${fmt(M.f_mean)} Hz, trong khi mức ${esc(L.level)} là ${fmt(L.f1)} Hz. Các biểu đồ dưới chỉ để tham khảo, không phải so sánh cùng điều kiện.</div>`;
+    ? `Matched with <b>${esc(M.flight)}</b> from ${fmt(M.t0)} s: mean motor frequency <b>${fmt(M.f_mean)} Hz</b> (± ${fmt(M.f_spread)} Hz), versus INSANE f₁ = ${fmt(L.f1)} Hz.`
+    : `<div class="warn">No match: the closest NeuroBEM stretch has motors at ${fmt(M.f_mean)} Hz, while level ${esc(L.level)} is ${fmt(L.f1)} Hz. The charts below are for reference only, not a like-for-like comparison.</div>`;
   const col = css(CASES[S.kase][1]);
-  // cùng thang cho hai dạng sóng
+  // same scale for both waveforms
   const rz = L.real.zoom_z, rt = L.real.zoom_t.map(v => v * 1000), fsS = S.d.syn_fs || 1600, sz = Y.zoom_z.slice(0, Math.round(0.25 * fsS)), st = sz.map((_, i) => i / fsS * 1000);
   const n = rt.findIndex(v => v > 250), rzz = rz.slice(0, n < 0 ? rz.length : n), rtt = rt.slice(0, rzz.length);
   const lim = Math.max(...rzz.map(Math.abs), ...sz.map(Math.abs)) * 1.08 || 1;
-  $("nReal").textContent = `0,25 s, ${rzz.length} mẫu ở ~${fmt(L.real.fs, 0)} Hz. RMS 3 trục ${fmt(L.real.rms)} m/s².`;
+  $("nReal").textContent = `0.25 s, ${rzz.length} samples at ~${fmt(L.real.fs, 0)} Hz. 3-axis RMS ${fmt(L.real.rms)} m/s².`;
   let F = frame($("cReal"), {xr: [0, 250], yr: [-lim, lim], xunit: " ms"}); line(F, rtt, rzz, css("--real"), 1.3); F.x.restore();
-  $("tSyn").textContent = `Giả lập ${CASES[S.kase][0].toLowerCase()}, accel z`;
-  $("nSyn").textContent = `0,25 s ở ${fmt(fsS, 0)} Hz, lọc còn 0–440 Hz. RMS 3 trục ${fmt(Y.rms)} m/s².`;
+  $("tSyn").textContent = `Simulated ${CASES[S.kase][0].toLowerCase()}, accel z`;
+  $("nSyn").textContent = `0.25 s at ${fmt(fsS, 0)} Hz, filtered to 0–440 Hz. 3-axis RMS ${fmt(Y.rms)} m/s².`;
   F = frame($("cSyn"), {xr: [0, 250], yr: [-lim, lim], xunit: " ms"}); line(F, st, sz, col, 1.3); F.x.restore();
-  // phổ chồng nhau
+  // overlaid spectra
   const all = L.real.psd_z.concat(Y.psd_z).filter(v => v > 0).map(Math.log10), y1 = Math.ceil(Math.max(...all)), y0 = Math.max(y1 - 6, Math.floor(Math.min(...all)));
   F = frame($("cPsd"), {xr: [0, 446], yr: [y0, y1], log: true, xunit: " Hz"});
   F.x.setLineDash([4, 4]); F.x.strokeStyle = css("--mute"); F.x.lineWidth = 1;
@@ -220,8 +220,8 @@ function drawPair() {
 }
 
 
-// Phổ biên độ một phía, tính DFT trực tiếp trên thời điểm mẫu thật (chấp nhận mẫu không đều, mất mẫu).
-// Cửa sổ Hann theo thời gian, mỗi mẫu có trọng số bằng khoảng thời gian nó đại diện; bước tần số 0,25 Hz.
+// One-sided amplitude spectrum, direct DFT on the true sample instants (handles irregular and dropped samples).
+// Hann window over time, each sample weighted by the time span it represents; frequency step 0.25 Hz.
 function dftAmp(t, y, fmax, df = 0.25) {
   const n = t.length, T = t[n - 1] - t[0], w = new Float64Array(n), v = new Float64Array(n);
   let sw = 0, mean = 0;
@@ -248,15 +248,15 @@ function drawFft() {
   const L = S.d.levels.find(l => l.level === S.lv), Y = L.syn[S.kase], col = css(CASES[S.kase][1]), real = css("--real");
   const fmax = 446, R = dftAmp(L.real.zoom_t, L.real.zoom_z, fmax), G = dftAmp(Y.zoom_z.map((_, i) => i / (S.d.syn_fs || 1600)), Y.zoom_z, fmax);
   const rc = R.f.length, gc = G.f.length, amax = Math.max(...R.A.slice(5, rc), ...G.A.slice(5, gc));
-  $("nFft").textContent = `Hồng: INSANE LSM9DS1 (~${fmt(L.real.fs, 0)} Hz, tính trên thời điểm mẫu thật nên không bị ảnh hưởng bởi chỗ mất mẫu). Xanh: giả lập ${CASES[S.kase][0].toLowerCase()} (${fmt(S.d.syn_fs || 1600, 0)} Hz, lọc 0–440 Hz). Vạch đứt: f₁ = ${fmt(L.f1)} Hz nhân 1, 2, 3.`;
+  $("nFft").textContent = `Pink: INSANE LSM9DS1 (~${fmt(L.real.fs, 0)} Hz, computed on the true sample instants, so dropped samples do not matter). Blue: simulated ${CASES[S.kase][0].toLowerCase()} (${fmt(S.d.syn_fs || 1600, 0)} Hz, filtered 0–440 Hz). Dashed lines: f₁ = ${fmt(L.f1)} Hz times 1, 2, 3.`;
   const F = frame($("cFft"), {xr: [0, fmax], yr: [0, amax * 1.12], xunit: " Hz"});
   F.x.setLineDash([4, 4]); F.x.strokeStyle = css("--mute"); F.x.fillStyle = css("--mute"); F.x.lineWidth = 1; F.x.font = "12px Inter, sans-serif"; F.x.textBaseline = "top"; F.x.textAlign = "left";
   for (const k of [1, 2, 3]) { const f = k * L.f1; if (f < fmax) { F.x.beginPath(); F.x.moveTo(F.X(f), F.m.t); F.x.lineTo(F.X(f), F.m.t + F.ph); F.x.stroke(); F.x.fillText(`${k}×`, F.X(f) + 3, F.m.t + 2); } }
   F.x.setLineDash([]);
   line(F, G.f.slice(0, gc), G.A.slice(0, gc), col, 1.5); line(F, R.f.slice(0, rc), R.A.slice(0, rc), real, 1.5); F.x.restore();
   const pr = topPeaks(R, 20, fmax, 2), pg = topPeaks(G, 20, fmax, 2);
-  $("pkFft").innerHTML = pr.map((k, i) => `<span class="key"><i class="dot" style="background:var(--real)"></i>Thật, đỉnh ${i + 1}: <b>${fmt(R.f[k], 0)} Hz · ${fmt(R.A[k], 2)} m/s²</b></span>`).join("")
-    + pg.map((k, i) => `<span class="key"><i class="dot" style="background:var(${CASES[S.kase][1]})"></i>Giả lập, đỉnh ${i + 1}: <b>${fmt(G.f[k], 0)} Hz · ${fmt(G.A[k], 2)} m/s²</b></span>`).join("");
+  $("pkFft").innerHTML = pr.map((k, i) => `<span class="key"><i class="dot" style="background:var(--real)"></i>Real, peak ${i + 1}: <b>${fmt(R.f[k], 0)} Hz · ${fmt(R.A[k], 2)} m/s²</b></span>`).join("")
+    + pg.map((k, i) => `<span class="key"><i class="dot" style="background:var(${CASES[S.kase][1]})"></i>Simulated, peak ${i + 1}: <b>${fmt(G.f[k], 0)} Hz · ${fmt(G.A[k], 2)} m/s²</b></span>`).join("");
 }
 
 function drawAll() { if (S.d) { drawMain(); drawPair(); } }
@@ -271,6 +271,6 @@ const ro = new ResizeObserver(() => drawAll()); document.querySelectorAll(".fig"
 const mo = new MutationObserver(() => drawAll()); mo.observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
 getJSON("data/compare.json").then(d => { S.d = d; select(S.lv); })
-  .catch(e => { $("lede").textContent = `Không tải được dữ liệu (${e.message}).`; });
+  .catch(e => { $("lede").textContent = `Could not load data (${e.message}).`; });
 }
 </script>

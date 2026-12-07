@@ -1,9 +1,9 @@
-# Thuật toán
+# Algorithm
 
-Chưa có. Dự kiến:
+Not yet. Planned:
 
-- `baseline.py`: B0 (không lọc) và B1 (low-pass Butterworth bậc 2), đúng định nghĩa ở [docs/interface.md §5](../../docs/interface.md).
-- Thuật toán của nhóm.
-- `run.py`: đọc dữ liệu theo §2, ghi đầu ra theo §3 vào `submissions/<nhóm>/`.
+- `baseline.py`: B0 (no filter) and B1 (2nd-order Butterworth low-pass), exactly as defined in [docs/interface.md §5](../../docs/interface.md).
+- The team algorithm.
+- `run.py`: reads data as in §2, writes output as in §3 to `submissions/<team>/`.
 
-Thuật toán phải nhân quả và chỉ đọc các khóa được phép (interface §4).
+Algorithms must be causal and read only the permitted keys (interface §4).

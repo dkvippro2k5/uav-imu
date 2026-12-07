@@ -1,11 +1,11 @@
-"""Xuất dữ liệu gọn cho trang trực quan artifacts/data_viewer/ (mỗi đoạn bay một file JSON).
+"""Export compact data for the viewer page artifacts/data_viewer/ (one JSON file per segment).
 
     python -m src.data_generator.export_viewer
 
-- ov:   Clean hạ mẫu 100 Hz (vị trí, tốc độ, gyro °/s, accel m/s², tần số động cơ Hz)
-- env:  đường bao min/max của Raw theo khung 20 ms, cho từng ca baseline
-- zoom: 1 s Raw ở tần số mẫu gốc quanh lúc xoay mạnh nhất
-- psd:  PSD trục x của Clean và Raw
+- ov:   Clean decimated to 100 Hz (position, speed, gyro °/s, accel m/s², motor frequency Hz)
+- env:  min/max envelope of Raw over 20 ms frames, for each nominal case
+- zoom: 1 s of Raw at the native rate around the strongest rotation
+- psd:  x-axis PSD of Clean and Raw
 """
 import json
 import sys
@@ -20,17 +20,17 @@ from .paths import NOMINAL_CASES, ROOT, case_prefix
 
 OUT = ROOT / "artifacts" / "data_viewer" / "data"
 DESC = {
-    "2021-02-03-13-53-04_seg_2": "Vòng tròn",
-    "2021-02-03-16-10-37_seg_3": "Dao động thẳng",
-    "2021-02-05-14-24-35_seg_2": "Dao động đứng",
-    "2021-02-18-17-28-35_seg_2": "CPC 2,75 TWR",
-    "2021-02-18-16-53-35_seg_2": "Dao động thẳng",
-    "2021-02-18-17-03-20_seg_2": "Hình số 8",
-    "2021-02-23-22-54-17_seg_1": "Elip",
-    "2021-02-18-17-19-08_seg_2": "CPC 1,65 TWR",
+    "2021-02-03-13-53-04_seg_2": "Circle",
+    "2021-02-03-16-10-37_seg_3": "Linear oscillation",
+    "2021-02-05-14-24-35_seg_2": "Vertical oscillation",
+    "2021-02-18-17-28-35_seg_2": "CPC 2.75 TWR",
+    "2021-02-18-16-53-35_seg_2": "Linear oscillation",
+    "2021-02-18-17-03-20_seg_2": "Lemniscate",
+    "2021-02-23-22-54-17_seg_1": "Ellipse",
+    "2021-02-18-17-19-08_seg_2": "CPC 1.65 TWR",
 }
-ROLE = {"2021-02-18-16-53-35_seg_2": "chính", "2021-02-18-17-03-20_seg_2": "nhẹ",
-        "2021-02-23-22-54-17_seg_1": "gắt"}
+ROLE = {"2021-02-18-16-53-35_seg_2": "main", "2021-02-18-17-03-20_seg_2": "gentle",
+        "2021-02-23-22-54-17_seg_1": "aggressive"}
 R2D = 180 / np.pi
 
 
@@ -46,7 +46,7 @@ def envelope(x, n):
 
 def export(name):
     fl = load_flight(name)
-    s = slice(None, None, 4)  # 400 Hz -> 100 Hz; Clean gần như không có năng lượng trên 20 Hz
+    s = slice(None, None, 4)  # 400 Hz -> 100 Hz; Clean has almost no energy above 20 Hz
     speed = np.linalg.norm(fl.vel, axis=1)
     out = {
         "name": name, "desc": DESC[name], "role": ROLE.get(name, ""),
@@ -58,11 +58,11 @@ def export(name):
     }
     raw = {c: load_pair(case_prefix(c, name)) for c in NOMINAL_CASES}
     ref = raw["medium"]
-    # Cửa sổ zoom: 1 s quanh lúc |gyro_true| (làm mượt) lớn nhất.
+    # Zoom window: 1 s around the largest (smoothed) |gyro_true|.
     g = signal.savgol_filter(np.linalg.norm(ref["gyro_true"], axis=1), 801, 2)
     tg = ta = ref["t"]
     fs = ref["meta"]["fs"]
-    nb = int(round(0.02 * fs))  # khung 20 ms
+    nb = int(round(0.02 * fs))  # 20 ms frames
     tc = float(np.clip(tg[np.argmax(g)], 0.5, tg[-1] - 0.5))
     zg, za = np.abs(tg - tc) < 0.5, np.abs(ta - tc) < 0.5
     out["zoom"] = {"t0": round(float(tg[zg][0]), 5), "fs_gyro": fs, "fs_acc": fs,
