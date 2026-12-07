@@ -1,6 +1,6 @@
 # Đặc tả giao diện: UAV IMU Vibration Suppression
 
-**Phiên bản giao diện 0.2.0 (dự thảo).** Bản tiếng Anh: [interface.en.md](interface.en.md); khi hai bản khác nhau, bản tiếng Việt là bản gốc. Mục ghi **[đề xuất]** chưa thống nhất với các nhóm.
+**Phiên bản giao diện 0.2.1 (dự thảo).** Bản tiếng Anh: [interface.en.md](interface.en.md); khi hai bản khác nhau, bản tiếng Việt là bản gốc. Mục ghi **[đề xuất]** chưa thống nhất với các nhóm.
 
 ## 1. Bài toán
 
@@ -86,16 +86,25 @@ COMMON để phần đánh giá cho từng nhóm. Phần này là **cách đánh
 
 Cài B1: `scipy.signal.butter(2, fc, fs=fs, output="sos")` và `sosfilt`; khởi tạo trạng thái bằng `sosfilt_zi(sos) * x[0]`; lọc từng trục độc lập.
 
-**Chỉ tiêu.** Quy ước: e = filtered − true; bỏ 0,5 s đầu và cuối; trừ trung bình của e trước khi tính M1 (loại bias). LP80 là lọc zero-phase Butterworth bậc 4 ở 80 Hz.
+**Chỉ tiêu.** Gyro và accel tính riêng, đơn vị SI của dữ liệu (rad/s, m/s²); khi trình bày có thể đổi gyro sang °/s. Các bước:
+
+1. e = filtered − true, từng trục x, y, z.
+2. Bỏ 0,5 s đầu và 0,5 s cuối (quá độ khởi động của bộ lọc).
+3. Trừ trung bình của e trên từng trục (loại bias, để chỉ tiêu chỉ đo khả năng lọc rung). Bước này dùng cho M1.
+4. Lọc bằng LP80: Butterworth bậc 4, 80 Hz, zero-phase (`sosfiltfilt`). Chỉ dùng để chấm điểm, không dùng trong thuật toán.
 
 | Mã | Ý nghĩa | Cách tính |
 |---|---|---|
-| M0 | sai số trung bình | trung bình e theo từng trục |
-| **M1** | sai số trong dải | RMS của LP80(e) |
+| M0 | sai số trung bình | trung bình e theo từng trục, trước bước 3 |
+| **M1** | sai số trong dải | M1 = √( (1/3N) · Σₙ Σ_{x,y,z} ẽ² ), với ẽ là e sau bước 1–4, N là số mẫu còn lại: RMS trung bình của một trục |
 | **M2** | độ trễ | τ ∈ 0–20 ms làm RMS(LP80(filtered)(t) − LP80(true)(t − τ)) nhỏ nhất; tinh chỉnh bằng parabol |
 | M3 | rung còn lại | công suất filtered / raw trong dải 100 Hz – min(1000, 0,9·fs/2) Hz, tính bằng dB |
 
-**Xếp hạng [đề xuất]:** M1 của gyro (càng nhỏ càng tốt), trung bình trên các bộ dữ liệu baseline, với điều kiện M2 ≤ 3 ms.
+**Xếp hạng [đề xuất]:** M1 của gyro (càng nhỏ càng tốt), trung bình trên các bộ dữ liệu baseline, chỉ tính phương pháp có M2 ≤ 3 ms.
+
+- **Ngưỡng 3 ms** lấy từ độ trễ của B1 gyro (2,23 ms ở fs = 2 kHz) cộng một khoảng dư, để mọi phương pháp được xếp hạng đều không trễ hơn B1 bao nhiêu.
+- **Accel không dùng để xếp hạng** (vẫn báo cáo M0–M3). B1 accel trễ 4,5 ms, vượt ngưỡng; điều này chấp nhận được vì accel phục vụ ước lượng hướng và vị trí, chậm hơn vòng điều khiển dùng gyro.
+- Tham khảo, B1 gyro trên dữ liệu baseline: giữ nguyên tín hiệu ở 20 Hz, giảm rung −8 dB ở 150 Hz, −20 dB ở 300 Hz, −29 dB ở 450 Hz.
 
 ## 6. Lệnh chạy
 
@@ -114,6 +123,7 @@ python -m src.evaluator.score --submission submissions/<nhóm> --data <thư mụ
 
 ## 7. Phiên bản và tương thích
 
-- **Phiên bản hiện tại:** 0.2.0 (dự thảo).
+- **Phiên bản hiện tại:** 0.2.1 (dự thảo).
+- **0.2.0 → 0.2.1 (làm rõ, không đổi phương pháp):** ghi công thức M1 (gộp 3 trục theo trung bình công suất) và đơn vị; thứ tự các bước tính; lý do ngưỡng 3 ms; accel không dùng để xếp hạng.
 - **Thay đổi gần nhất (0.1.0 → 0.2.0, phá vỡ tương thích):** chuyển sang định dạng UAV-IMU-COMMON: một trục thời gian `t` ở 2 kHz thay cho `t_gyro` 3,2 kHz và `t_acc` 1,6 kHz; tách file `_input` / `_truth`; `motor_gyro` / `motor_acc` thành `motor_speed` theo thứ tự động cơ COMMON; `group`, `case`, `config` chuyển vào `meta`; quaternion đổi sang [w, x, y, z].
 - **Chính sách:** trong giai đoạn 0.x, thay đổi phá vỡ tương thích tăng số phụ (0.x.0), thay đổi khác tăng số vá. Từ 1.0.0: thêm khóa tăng số phụ, đổi hoặc xóa khóa tăng số chính. Khi COMMON đổi phiên bản, cập nhật mục 2.

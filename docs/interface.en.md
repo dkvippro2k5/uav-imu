@@ -1,6 +1,6 @@
 # Interface Specification: UAV IMU Vibration Suppression
 
-**Interface version 0.2.0 (draft).** Translation of [interface.md](interface.md); if the two differ, the Vietnamese version prevails. Items marked **[proposal]** are not yet agreed with the other teams.
+**Interface version 0.2.1 (draft).** Translation of [interface.md](interface.md); if the two differ, the Vietnamese version prevails. Items marked **[proposal]** are not yet agreed with the other teams.
 
 ## 1. Problem
 
@@ -86,16 +86,25 @@ COMMON leaves evaluation to each team. This section is **the team's evaluation**
 
 B1 implementation: `scipy.signal.butter(2, fc, fs=fs, output="sos")` and `sosfilt`; initialise the state with `sosfilt_zi(sos) * x[0]`; filter each axis independently.
 
-**Metrics.** Conventions: e = filtered − true; discard the first and last 0.5 s; subtract the mean of e before computing M1 (removes bias). LP80 = zero-phase 4th-order Butterworth low-pass at 80 Hz.
+**Metrics.** Gyroscope and accelerometer are scored separately, in the SI units of the data (rad/s, m/s²); gyro results may be shown in °/s. Steps:
+
+1. e = filtered − true, per axis x, y, z.
+2. Discard the first and last 0.5 s (filter start-up transient).
+3. Subtract the mean of e on each axis (removes bias, so the metric measures vibration suppression only). Used for M1.
+4. Filter with LP80: 4th-order Butterworth, 80 Hz, zero-phase (`sosfiltfilt`). For scoring only, never inside an algorithm.
 
 | Code | Meaning | Computation |
 |---|---|---|
-| M0 | mean error | mean of e, per axis |
-| **M1** | in-band error | RMS of LP80(e) |
+| M0 | mean error | mean of e, per axis, before step 3 |
+| **M1** | in-band error | M1 = √( (1/3N) · Σₙ Σ_{x,y,z} ẽ² ), where ẽ is e after steps 1–4 and N the remaining sample count: the RMS of an average axis |
 | **M2** | delay | τ ∈ 0–20 ms minimising RMS(LP80(filtered)(t) − LP80(true)(t − τ)); refined by parabolic fit |
 | M3 | residual vibration | power ratio filtered / raw in the band 100 Hz – min(1000, 0.9·fs/2) Hz, in dB |
 
-**Ranking [proposal]:** gyro M1 (lower is better), averaged over the baseline datasets, subject to M2 ≤ 3 ms.
+**Ranking [proposal]:** gyro M1 (lower is better), averaged over the baseline datasets, counting only methods with M2 ≤ 3 ms.
+
+- **The 3 ms threshold** is the delay of gyro B1 (2.23 ms at fs = 2 kHz) plus a margin, so every ranked method is at most slightly slower than B1.
+- **The accelerometer is not ranked** (M0–M3 are still reported). Accel B1 has 4.5 ms of delay, above the threshold; this is acceptable because the accelerometer serves attitude and position estimation, which are slower than the gyro-based control loop.
+- For reference, gyro B1 on the baseline data: passes 20 Hz unchanged, attenuates vibration by −8 dB at 150 Hz, −20 dB at 300 Hz, −29 dB at 450 Hz.
 
 ## 6. Commands
 
@@ -114,6 +123,7 @@ python -m src.evaluator.score --submission submissions/<team> --data <data folde
 
 ## 7. Versioning and compatibility
 
-- **Current version:** 0.2.0 (draft).
+- **Current version:** 0.2.1 (draft).
+- **0.2.0 → 0.2.1 (clarification, method unchanged):** M1 formula (3 axes pooled by mean power) and units; order of the scoring steps; rationale for the 3 ms threshold; accelerometer not ranked.
 - **Latest change (0.1.0 → 0.2.0, breaking):** moved to the UAV-IMU-COMMON format: a single time base `t` at 2 kHz instead of `t_gyro` at 3.2 kHz and `t_acc` at 1.6 kHz; separate `_input` / `_truth` files; `motor_gyro` / `motor_acc` became `motor_speed` in COMMON motor order; `group`, `case` and `config` moved into `meta`; quaternion now [w, x, y, z].
 - **Policy:** during 0.x, a breaking change bumps the minor number (0.x.0) and other changes bump the patch number. From 1.0.0: adding a key bumps the minor number, renaming or removing a key bumps the major number. When COMMON changes version, update section 2.

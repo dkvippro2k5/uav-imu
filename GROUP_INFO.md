@@ -2,7 +2,7 @@
 
 - Mã nhóm: TODO (Team-xx, trùng tên thư mục trên Google Drive)
 - Đề tài: 2. UAV IMU Vibration Suppression
-- Phiên bản giao diện hiện tại: 0.2.0 (xem [docs/interface.md](docs/interface.md))
+- Phiên bản giao diện hiện tại: 0.2.1 (xem [docs/interface.md](docs/interface.md))
 - Người liên hệ: TODO
 
 ## Thành viên
