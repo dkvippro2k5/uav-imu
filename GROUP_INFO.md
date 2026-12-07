@@ -2,7 +2,7 @@
 
 - Team code: TODO (Team-xx, same as the folder name on Google Drive)
 - Topic: 2. UAV IMU Vibration Suppression
-- Current interface version: 0.2.2 (see [docs/interface.md](docs/interface.md))
+- Current interface version: 0.2.3 (see [docs/interface.md](docs/interface.md))
 - Contact: TODO
 
 ## Members
