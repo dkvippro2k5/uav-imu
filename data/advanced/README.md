@@ -12,4 +12,4 @@ Synthetic raw data from simulated quadrotor flights (analytic trajectories, diff
 - `*_vib` is the vibration after the on-chip low-pass (as it appears in `meas`); `*_noise` is white noise, bias, low-pass lag on the motion, quantization, saturation.
 - Details: [docs/data-model.md](../../docs/data-model.md).
 - Regenerate: `python -m src.data_generator.make_data`. Check: `sha256sum -c MANIFEST.sha256`.
-- The copy uploaded to Drive (`Projects/Project-1/Team-xx/`) includes this README and the manifest.
+- The copy uploaded to Drive (`Projects/Project-1/Team-01/`) includes this README and the manifest.

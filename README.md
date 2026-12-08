@@ -62,7 +62,7 @@ python -m pytest tests
 
 ## Challenge data for other teams
 
-The team data use **the same format as the shared baseline**, so every team's algorithm runs on them. When uploading to the shared Google Drive (`Projects/Project-1/Team-xx/`), include `README.md` and `MANIFEST.sha256`. The repository holds the generator and documentation only, not data files.
+The team data use **the same format as the shared baseline**, so every team's algorithm runs on them. When uploading to the shared Google Drive (`Projects/Project-1/Team-01/`), include `README.md` and `MANIFEST.sha256`. The repository holds the generator and documentation only, not data files.
 
 ## Notes
 
