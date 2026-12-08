@@ -108,7 +108,7 @@ The order matters: applying LP80 after the cut creates edge errors at both ends 
 2. M3 ≤ M3 of B1 on the same dataset, i.e. at least as much vibration suppression as B1.
 
 - **The 3 ms threshold** is the delay of gyro B1 (2.23 ms at fs = 2 kHz) plus a margin, so every ranked method is at most slightly slower than B1.
-- **Why the M3 condition:** M1 alone does not reward vibration suppression. LP80 already removes most vibration from the error, while any causal filter adds lag error to the true motion. Without the condition, B0 (no filter) beats B1 on M1 for most datasets (gyro: COMMON `line` 0.084 vs 0.116 °/s, `demo` 0.084 vs 0.505 °/s). Gyro B1 reaches M3 ≈ −9 dB on COMMON and ≈ −14 dB on team data.
+- **Why the M3 condition:** M1 alone does not reward vibration suppression. LP80 already removes most vibration from the error, while any causal filter adds lag error to the true motion. Without the condition, B0 (no filter) beats B1 on M1 for most datasets (gyro: COMMON `line` 0.084 vs 0.116 °/s, `demo` 0.084 vs 0.505 °/s). Gyro B1 reaches M3 ≈ −9 dB on COMMON and −13.5 to −18.3 dB on team data 0.3.0 (≈ −15.8 dB on average per case; `artifacts/results/summary.md`).
 - **The accelerometer is not ranked** (M0–M3 are still reported). Accel B1 has 4.5 ms of delay, above the threshold; this is acceptable because the accelerometer serves attitude and position estimation, which are slower than the gyro-based control loop.
 - For reference, gyro B1 on the baseline data: passes 20 Hz unchanged, attenuates vibration by −8 dB at 150 Hz, −20 dB at 300 Hz, −29 dB at 450 Hz.
 

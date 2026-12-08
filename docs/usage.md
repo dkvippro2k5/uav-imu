@@ -61,4 +61,26 @@ python artifacts/build_standalone.py          # bundle artifacts/*.html, open by
 
 ## Algorithm and evaluation
 
-Not yet. Planned commands: [interface.md §6](interface.md). Generator tests: `python -m pytest tests`.
+One command runs the whole baseline chain (B0 and B1 on `data/baseline`, `data/advanced` and `data/levels` when present, scoring, results table and figures):
+
+```bash
+python -m src.run_all                               # about 1 minute
+python -m src.run_all --methods b1 --data data/baseline
+```
+
+| Output | Content |
+|---|---|
+| `submissions/B0/`, `submissions/B1/` | filter outputs, interface §3 layout (git-ignored) |
+| `artifacts/results/scores_<method>.csv` | M0–M3 per dataset and sensor, ranking check, `BASELINE_AVERAGE` row |
+| `artifacts/results/summary.md` | tables per COMMON dataset, per team case and per generator level |
+| `artifacts/results/fig_*.png` | gyro before/after B1, PSD with the LP80 and M3 bands, M1 and M3 per group |
+
+Step by step, and details: [src/algorithm/README.md](../src/algorithm/README.md), [src/evaluator/README.md](../src/evaluator/README.md).
+
+```bash
+python -m src.algorithm.run --method b1 --data data/baseline data/advanced --out submissions/B1
+python -m src.evaluator.score --submission submissions/B1 --data data --out artifacts/results/scores_B1.csv
+python -m src.evaluator.report --scores artifacts/results/scores_B0.csv artifacts/results/scores_B1.csv
+```
+
+Tests: `python -m pytest tests`.

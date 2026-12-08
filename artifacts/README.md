@@ -2,6 +2,7 @@
 
 | Item | Content | Created by |
 |---|---|---|
+| `results/` | B0/B1 scores (`scores_<method>.csv`), results table `summary.md`, figures `fig_time`, `fig_psd`, `fig_cases` | `python -m src.run_all` |
 | `raw_check/` | spectrogram, PSD, time series and aliasing figures of the team data; `raw_summary.csv` | `make_data`, `plot_check` |
 | `data_viewer/` | NeuroBEM data viewer: Clean and Raw, FFT | `export_viewer` |
 | `insane_viewer/` | viewer of real vibration measurements from the INSANE dataset | `insane_viewer/export_insane.py` |

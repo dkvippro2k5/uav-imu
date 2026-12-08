@@ -11,6 +11,7 @@ The team may use AI during development, but must verify the results and remains 
 | 2026-12-07 | Claude Code (Claude Opus) | Translated the repository into English; removed the Vietnamese duplicate of the interface specification | whole repository | AI reran the 18 tests and checked that regenerated data are unchanged; team: TODO |
 | 2026-12-08 | Claude Code (Claude Opus) | Generator levels L0–L2 (baseline and step-by-step upgrades) | `src/data_generator/levels.py`, `generator.py`, `tests/`, `docs/` | AI ran 27 tests and checked that `data/advanced` (0.3.0) is unchanged; team: TODO |
 | 2026-12-08 | Claude Code (Claude Opus) | Review and fixes of the task C evaluator after merging: interface version, LP80 as specified (4th-order zero-phase), M2 edge cut, output paths as in interface §3, tests moved to `tests/` | `src/evaluator/`, `tests/`, `docs/interface.md` | AI ran 55 tests and ran B0/B1 + scorer on all 68 datasets; COMMON M1 values match interface §5; team: TODO |
+| 2026-12-08 | Claude Code (Claude Opus) | Task D: one-command chain `src/run_all.py`, results table and figures `src/evaluator/report.py`, work log 2026-12-08, demo script; README/usage updated | `src/`, `artifacts/results/`, `logs/`, `docs/`, `README.md` | AI ran 56 tests, ran the chain on 68 datasets and checked the sanity values of the plan; figures inspected visually; team: TODO |
 
 ## Team commitment
 

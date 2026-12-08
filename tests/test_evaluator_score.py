@@ -68,3 +68,20 @@ def test_scorer_reads_what_the_runner_writes(tmp_path):
     assert abs(gyro["baseline/line"]["M2_ms"] - 2.23) < 0.1
     assert gyro["BASELINE_AVERAGE"]["eligible"] == "yes"
     assert gyro["advanced/medium/t1_circle"]["M3_db"] < -15
+
+
+def test_report_writes_summary_and_case_figure(tmp_path):
+    """src.evaluator.report turns the scorer's CSV files into summary.md and fig_cases.png."""
+    from src.evaluator.report import make_report
+    data, sub, out = tmp_path / "data", tmp_path / "sub", tmp_path / "results"
+    _write_pair(data / "baseline", "line", 6000, 2000.0)
+    _write_pair(data / "advanced" / "medium", "t1_circle", 6000, 2000.0, case="medium")
+    scores = {}
+    for key, name in (("b0", "B0"), ("b1", "B1")):
+        run(key, [data], sub / name, verbose=False)
+        score(sub / name, data, out / f"scores_{name}.csv")
+        scores[name] = out / f"scores_{name}.csv"
+    written = make_report(scores, data, {"B0": sub / "B0", "B1": sub / "B1"}, out)
+    assert {p.name for p in written} == {"summary.md", "fig_time.png", "fig_psd.png", "fig_cases.png"}
+    text = (out / "summary.md").read_text(encoding="utf-8")
+    assert "| COMMON line |" in text and "| team medium |" in text
