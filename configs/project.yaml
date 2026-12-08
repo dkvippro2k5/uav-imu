@@ -1,13 +1,13 @@
 project:
   name: "DSP Challenge"
-  group_id: "TODO"
+  group_id: "Team-01"
   topic: "UAV IMU Vibration Suppression"
-  interface_version: "0.2.2"
+  interface_version: "0.2.3"
   data_format: "UAV-IMU-COMMON 1.0.0 (https://github.com/tktran05/UAV-IMU-COMMON, commit c470593)"
 
 runtime:
   language: "Python >= 3.10 (numpy, scipy, matplotlib, pyyaml)"
-  entrypoint: "src/algorithm/run.py"        # not yet
+  entrypoint: "src/algorithm/run.py"
   command: "python -m src.algorithm.run --method <name> --data <data folder> --out submissions/<team>"
   max_runtime_seconds: null
 
@@ -19,6 +19,6 @@ data:
   advanced_cases: ["light", "medium", "heavy", "medium_alias", "heavy_sat"]
 
 evaluation:
-  command: "python -m src.evaluator.score --submission submissions/<team> --data <data folder>"   # not yet
+  command: "python -m src.evaluator.score --submission submissions/<team> --data <data folder>"
   primary_metric: "M1: gyro error RMS in the 0-80 Hz band, with M2 (delay) <= 3 ms and M3 <= M3 of B1"
   higher_is_better: false

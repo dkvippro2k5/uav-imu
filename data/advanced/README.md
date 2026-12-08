@@ -1,6 +1,6 @@
 # Team data
 
-Semi-synthetic raw data from real NeuroBEM flights, **in the same format as the shared baseline** (UAV-IMU-COMMON). Files: `<case>/<segment>_input.npz` and `_truth.npz`; 5 cases × 8 segments.
+Synthetic raw data from simulated quadrotor flights (analytic trajectories, differential flatness, X mixer), **in the same format as the shared baseline** (UAV-IMU-COMMON). Files: `<case>/<maneuver>_input.npz` and `_truth.npz`; 5 cases × 8 maneuvers (4 `tune`, 4 `eval`).
 
 | Case | Content | fs |
 |---|---|---|

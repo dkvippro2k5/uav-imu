@@ -19,7 +19,7 @@ from scipy.interpolate import CubicSpline
 from scipy.spatial.transform import Rotation, Slerp
 
 FORMAT_VERSION = "1.0.0"  # COMMON format version the files follow
-DATA_VERSION = "uav-imu-advanced 0.2.0"
+DATA_VERSION = "uav-imu-advanced 0.3.0"   # 0.3.0: synthetic flights replace NeuroBEM
 # NeuroBEM: mot1 rear-right, mot2 front-right, mot3 rear-left, mot4 front-left -> COMMON order
 NEUROBEM_TO_COMMON = [3, 1, 0, 2]
 NOISE_NOTE = ("residual meas - true - vib: white noise + bias (constant + drift), both after the on-chip low-pass, "
@@ -27,23 +27,30 @@ NOISE_NOTE = ("residual meas - true - vib: white noise + bias (constant + drift)
               "*_vib is the vibration after the on-chip low-pass (pre-filter version: *_vib_prefilter)")
 
 
-def to_common(out, flight, case, group, desc=""):
-    """Convert the result of generator.generate() into (input, truth, meta) in the COMMON format."""
+SYNTHETIC = {"source": "synthetic quadrotor model (src/data_generator/flight_model.py): analytic trajectory, "
+                         "differential flatness with rotor drag, Euler equation, X mixer"}
+
+
+def to_common(out, flight, case, group, desc="", trajectory=None):
+    """Convert the result of generator.generate() into (input, truth, meta) in the COMMON format.
+
+    `trajectory`: dict written to meta.trajectory (default: the synthetic flight model).
+    """
     t = np.asarray(out["t_gyro"], float)
     if not np.array_equal(t, out["t_acc"]):
         raise ValueError("gyro and accel must share one time base to be written in the COMMON format")
     fs = float(round(1 / np.median(np.diff(t))))
     motor = np.asarray(out["motor_gyro"], float)[:, NEUROBEM_TO_COMMON]
     # true trajectory of the flight, interpolated to the sample instants
-    rot = Rotation.from_quat(flight.quat)                      # NeuroBEM: x, y, z, w
-    v_world = rot.apply(flight.vel)                            # NeuroBEM vel is in the body frame
+    rot = Rotation.from_quat(flight.quat)                      # Flight convention: x, y, z, w
+    v_world = rot.apply(flight.vel)                            # Flight vel is in the body frame
     q = Slerp(flight.t, rot)(np.clip(t, flight.t[0], flight.t[-1]))
     qxyzw = q.as_quat()
     qwxyz = np.column_stack([qxyzw[:, 3], qxyzw[:, :3]])
     p = CubicSpline(flight.t, flight.pos)(t)
     v = CubicSpline(flight.t, v_world)(t)
     yaw = q.as_euler("ZYX")[:, 0]
-    hover_hz = float(np.median(motor[t < 1.0]) / 2 / np.pi)  # every NeuroBEM segment starts with a hover
+    hover_hz = float(np.median(motor[t < 1.0]) / 2 / np.pi)  # every flight starts with a hover of at least 1 s
 
     inp = {"t": t, "gyro_meas": np.asarray(out["gyro_meas"], float), "acc_meas": np.asarray(out["acc_meas"], float),
            "motor_speed": motor}
@@ -61,12 +68,11 @@ def to_common(out, flight, case, group, desc=""):
         "name": f"{case}/{flight.name}", "case": case, "group": group,
         "frame": "body FLU (x forward, y left, z up)",
         "units": {"t": "s", "gyro": "rad/s", "acc": "m/s^2 (specific force, incl. gravity)", "motor_speed": "rad/s"},
-        "trajectory": {"source": "NeuroBEM processed_data (Bauersfeld et al., RSS 2021)", "flight": flight.name,
-                       "description": desc},
+        "trajectory": {**(trajectory or SYNTHETIC), "flight": flight.name, "description": desc},
         # same structure as COMMON's common.yaml for the fields COMMON tools read
         # (plot_signals, viewer): drone.hover_rotor_hz, sensor_noise.*_density
         "common": {"version": DATA_VERSION, "sampling": {"fs_hz": fs},
-                   "drone": {"hover_rotor_hz": hover_hz, "airframe": "NeuroBEM quadrotor (hover estimated from the first 1 s)"},
+                   "drone": {"hover_rotor_hz": hover_hz, "airframe": "synthetic quadrotor (hover estimated from the first 1 s)"},
                    "vibration": out["config"]["vib"],
                    "sensor_noise": {"gyro_density": out["config"]["gyro"]["noise_density"],
                                     "acc_density": out["config"]["acc"]["noise_density"]},

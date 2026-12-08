@@ -20,12 +20,18 @@ for t in hover line circle demo; do
 done
 ```
 
-## Team data (from NeuroBEM)
+## Team data (synthetic flights)
 
 ```text
-python -m src.data_generator.download_clean   # download 8 Clean segments into data/clean/ (~85 MB)
-python -m src.data_generator.make_data        # generate 5 cases × 8 segments into data/advanced/ (~800 MB), manifest, summary table
+python -m src.data_generator.make_data        # simulate 8 maneuvers, generate 5 cases × 8 maneuvers into data/advanced/ (~730 MB), manifest, summary table
+python -m src.data_generator.levels          # generator levels L0-L2 into data/levels/ (~470 MB), manifest
 python -m src.data_generator.plot_check       # check figures in artifacts/raw_check/
+```
+
+No download is needed. Optional, reference only (not used to make the data):
+
+```text
+python -m src.data_generator.download_clean   # NeuroBEM processed_data into data/clean/ (~85 MB), for comparison
 ```
 
 Check that the data match the team's reference copy:
@@ -38,21 +44,43 @@ Read one dataset:
 
 ```python
 from src.data_generator.common_format import load_pair
-d = load_pair("data/advanced/medium/2021-02-18-16-53-35_seg_2")   # or "data/baseline/demo"
+d = load_pair("data/advanced/medium/e1_lemniscate")   # or "data/baseline/demo"
 fs, gyro = d["meta"]["fs"], d["gyro_meas"]
 ```
 
 The COMMON repository's tools also read the team data, for example:
-`python -m src.data_generator.plot_signals --data <this repo>/data/advanced/medium/2021-02-18-16-53-35_seg_2`.
+`python -m src.data_generator.plot_signals --data <this repo>/data/advanced/medium/e1_lemniscate`.
 
 ## Viewer pages
 
 ```text
-python -m src.data_generator.export_viewer    # data for the NeuroBEM page
+python -m src.data_generator.export_viewer    # data for the NeuroBEM page (reference data, not the team data)
 python -m src.data_generator.export_compare   # data for the INSANE comparison page
 python artifacts/build_standalone.py          # bundle artifacts/*.html, open by double-click
 ```
 
 ## Algorithm and evaluation
 
-Not yet. Planned commands: [interface.md §6](interface.md). Generator tests: `python -m pytest tests`.
+One command runs the whole baseline chain (B0 and B1 on `data/baseline`, `data/advanced` and `data/levels` when present, scoring, results table and figures):
+
+```bash
+python -m src.run_all                               # about 1 minute
+python -m src.run_all --methods b1 --data data/baseline
+```
+
+| Output | Content |
+|---|---|
+| `submissions/B0/`, `submissions/B1/` | filter outputs, interface §3 layout (git-ignored) |
+| `artifacts/results/scores_<method>.csv` | M0–M3 per dataset and sensor, ranking check, `BASELINE_AVERAGE` row |
+| `artifacts/results/summary.md` | tables per COMMON dataset, per team case and per generator level |
+| `artifacts/results/fig_*.png` | gyro before/after B1, PSD with the LP80 and M3 bands, M1 and M3 per group |
+
+Step by step, and details: [src/algorithm/README.md](../src/algorithm/README.md), [src/evaluator/README.md](../src/evaluator/README.md).
+
+```bash
+python -m src.algorithm.run --method b1 --data data/baseline data/advanced --out submissions/B1
+python -m src.evaluator.score --submission submissions/B1 --data data --out artifacts/results/scores_B1.csv
+python -m src.evaluator.report --scores artifacts/results/scores_B0.csv artifacts/results/scores_B1.csv
+```
+
+Tests: `python -m pytest tests`.

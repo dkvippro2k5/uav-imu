@@ -1,8 +1,8 @@
-"""Generate team data (from NeuroBEM) for every segment and every case, in the UAV-IMU-COMMON format.
+"""Generate team data (synthetic quadrotor flights) for every maneuver and every case, in the UAV-IMU-COMMON format.
 
     python -m src.data_generator.make_data
 
-Writes data/advanced/<case>/<segment>_input.npz and _truth.npz, data/advanced/MANIFEST.sha256,
+Writes data/advanced/<case>/<maneuver>_input.npz and _truth.npz, data/advanced/MANIFEST.sha256,
 and the summary table artifacts/raw_check/raw_summary.csv.
 """
 import csv
@@ -13,18 +13,9 @@ import numpy as np
 from scipy import signal
 
 from .common_format import load_pair, save_pair, to_common
-from .download_clean import EVAL, TUNE
 from .generator import generate, make_cases
-from .neurobem import load_flight
+from .flight_model import EVAL, MANEUVERS, TUNE, synth_flight
 from .paths import ADVANCED, ARTIFACTS, case_prefix
-
-DESC = {
-    "2021-02-03-13-53-04_seg_2": "circle", "2021-02-03-16-10-37_seg_3": "linear oscillation",
-    "2021-02-05-14-24-35_seg_2": "vertical oscillation", "2021-02-18-17-28-35_seg_2": "CPC 2.75 TWR",
-    "2021-02-18-16-53-35_seg_2": "linear oscillation", "2021-02-18-17-03-20_seg_2": "lemniscate",
-    "2021-02-23-22-54-17_seg_1": "ellipse", "2021-02-18-17-19-08_seg_2": "CPC 1.65 TWR",
-}
-
 
 def inband_error(d, sensor, band=80.0):
     """Error in the 0-band Hz range, true bias removed: RMS (3 axes pooled) and per-axis mean.
@@ -51,11 +42,11 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     rows = []
     for name in TUNE + EVAL:
-        fl = load_flight(name)
-        group = "tune" if name in TUNE else "eval"
+        fl = synth_flight(name)
+        group = MANEUVERS[name].group
         for case, cfg in make_cases().items():
             out = generate(fl, cfg, case)
-            inp, truth, meta = to_common(out, fl, case, group, DESC.get(name, ""))
+            inp, truth, meta = to_common(out, fl, case, group, MANEUVERS[name].desc)
             save_pair(case_prefix(case, name), inp, truth, meta)
             d = load_pair(case_prefix(case, name))
             rms = {s: np.sqrt(np.mean((d[f"{s}_meas"] - d[f"{s}_true"]) ** 2)) for s in ("gyro", "acc")}

@@ -1,6 +1,6 @@
 """Plot Raw check figures into artifacts/raw_check/ and measure whether spectral peaks track the RPM.
 
-    python -m src.data_generator.plot_check [segment_name]
+    python -m src.data_generator.plot_check [maneuver_name]
 """
 import sys
 
@@ -12,7 +12,7 @@ import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
 from scipy import signal
 
-from .download_clean import EVAL, TUNE
+from .flight_model import EVAL, TUNE
 from .generator import make_cases
 from .common_format import load_pair
 from .generator import FS_OUT
@@ -74,10 +74,10 @@ def fig_spectrogram(name):
                    textcoords="offset points", color=INK, fontsize=9,
                    bbox=dict(boxstyle="round,pad=0.2", fc=SURFACE, ec="none", alpha=0.9))
     ax[0].set_title("Gyro x, medium raw: three vibration bands, broadband floor and true motion at the bottom")
-    ax[1].set_title("Same spectrogram, overlaid with 4 motor frequencies × orders 1, 2, 3 (orange, from columns mot 1–4)")
+    ax[1].set_title("Same spectrogram, overlaid with 4 motor frequencies × orders 1, 2, 3 (orange, from motor_speed)")
     ax[1].set_xlabel("Time (s)")
     fig.colorbar(im, ax=ax, label="PSD, dB re 1 (°/s)²/Hz", pad=0.06)
-    fig.suptitle(f"Segment {name}", x=0.01, ha="left", color=INK2, fontsize=10)
+    fig.suptitle(f"Maneuver {name}", x=0.01, ha="left", color=INK2, fontsize=10)
     fig.savefig(RES / "fig1_spectrogram.png", dpi=140)
     plt.close(fig)
 
@@ -96,7 +96,7 @@ def fig_psd(name):
               title=f"{'Gyro' if sensor == 'gyro' else 'Accel'} x")
         a.set_ylim(1e-7 if sensor == "gyro" else 1e-9, None)
     ax[0].legend(loc="upper right")
-    fig.suptitle(f"Clean and raw PSD at three vibration levels, segment {name}", x=0.01, ha="left", fontsize=12)
+    fig.suptitle(f"Clean and raw PSD at three vibration levels, maneuver {name}", x=0.01, ha="left", fontsize=12)
     fig.savefig(RES / "fig2_psd.png", dpi=140)
     plt.close(fig)
 
@@ -155,7 +155,7 @@ def check_tracking(name):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    name = sys.argv[1] if len(sys.argv) > 1 else "2021-02-18-16-53-35_seg_2"
+    name = sys.argv[1] if len(sys.argv) > 1 else "e1_lemniscate"
     assert set(LEVELS) <= set(make_cases())
     fig_spectrogram(name)
     fig_psd(name)
