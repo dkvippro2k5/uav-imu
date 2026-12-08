@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 from scipy.integrate import trapezoid
-from scipy.signal import butter, sosfilt, welch
+from scipy.signal import butter, sosfilt, sosfiltfilt, welch
 
 
 def _signals(*arrays: np.ndarray) -> tuple[np.ndarray, ...]:
@@ -25,14 +25,11 @@ def _signals(*arrays: np.ndarray) -> tuple[np.ndarray, ...]:
 
 
 def lowpass_error(error: np.ndarray, fs: float, cutoff_hz: float = 80.0) -> np.ndarray:
-    """Causal 8th-order Butterworth LP80 used for the scoring error signal."""
+    """Zero-phase 4th-order Butterworth LP80 used for the scoring error signal."""
     if fs <= 0 or cutoff_hz <= 0 or cutoff_hz >= fs / 2:
         raise ValueError("LP80 cutoff must be between 0 and Nyquist")
-    # The plan fixes the LP80 step order and its sanity values but not the
-    # filter order. 8th order causal Butterworth reproduces the published
-    # COMMON line M1 checks (~0.084 / ~0.116 deg/s for B0 / B1).
-    sos = butter(8, cutoff_hz, btype="lowpass", fs=fs, output="sos")
-    return sosfilt(sos, error, axis=0)
+    sos = butter(4, cutoff_hz, btype="lowpass", fs=fs, output="sos")
+    return sosfiltfilt(sos, error, axis=0)
 
 
 def compute_m0(filtered: np.ndarray, truth: np.ndarray, fs: float, *, gyro: bool = False) -> dict:

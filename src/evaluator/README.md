@@ -13,7 +13,7 @@ Each submission NPZ must contain `gyro_filt`, `acc_filt`, and JSON `meta` with `
 ## Metrics
 
 - **M0:** signed mean error per axis, after dropping 0.5 s at each end. The CSV has `M0_x`, `M0_y`, and `M0_z`; `M0` is their mean.
-- **M1:** subtract truth, apply an 8th-order causal 80 Hz Butterworth low-pass to the whole error, drop 0.5 s at each end, remove each axis's residual mean, then pool RMS across axes. Gyro is reported in °/s; accelerometer in m/s². The order and causal implementation reproduce the plan's COMMON sanity values.
+- **M1:** subtract truth, apply a 4th-order zero-phase 80 Hz Butterworth low-pass (`sosfiltfilt`) to the whole error, drop 0.5 s at each end, remove each axis's residual mean, then pool RMS across axes. Gyro is reported in °/s; accelerometer in m/s².
 - **M2:** delay from 0 to 20 ms that minimizes pooled three-axis RMS between LP80(filtered)(t) and LP80(truth)(t − τ), with parabolic refinement. Positive means the filter output lags truth.
 - **M3:** Welch power in 100 Hz to `min(1000 Hz, 0.9 × fs/2)`, pooled across three axes and reported as `10 log10(filtered power / measured-input power)`. Thus B0 is 0 dB and more negative means less power remains in the band.
 
@@ -27,4 +27,4 @@ python -m pytest src/evaluator/tests
 
 The tests check B0 M2/M3, zero M1 for a perfect output, recovery of a known pure delay, edge trimming, and the expected M0/M1 behavior for a constant offset.
 
-For a COMMON baseline run, the plan's reference checks are: B0 M3 = 0 dB and M2 = 0 ms; gyro B1 M2 ≈ 2.23 ms and M3 ≈ −9 dB. The expected gyro M1 values are 0.084 / 0.116 °/s for B0 / B1 on `line`, and 0.084 / 0.505 °/s on `demo`. These are reference targets; regenerate the CSV from the current data before presenting results.
+For a COMMON baseline run, the plan's reference checks are: B0 M3 = 0 dB and M2 = 0 ms; gyro B1 M2 ≈ 2.23 ms and M3 ≈ −9 dB. The plan lists gyro M1 targets of 0.084 / 0.116 °/s for B0 / B1 on `line`, and 0.084 / 0.505 °/s on `demo`. Recompute these values with the documented 4th-order zero-phase LP80 before presenting results; the listed targets may reflect the previous evaluator implementation.
