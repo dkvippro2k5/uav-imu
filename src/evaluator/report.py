@@ -116,8 +116,8 @@ def write_summary(rows_by_method: dict[str, list[dict]], out: Path) -> Path:
             m1 = f"{float(g['M1']):.4f}" if g["M1"] else ""
             lines.append(f"| {m} | {m1} | {g['eligible']} | {g['error']} |")
     lines += ["",
-              "Known open point: on COMMON `hover` the true gyro is exactly zero, so M2 is undefined and no method "
-              "passes the gate on that dataset (see `src/evaluator/README.md`).", ""]
+              "Known open point: on COMMON `hover` and team `t3_vertical_osc` the true gyro is exactly zero, so gyro M2 "
+              "is undefined there; on COMMON `hover` no method passes the gate (see `src/evaluator/README.md`).", ""]
     path = out / "summary.md"
     path.write_text("\n".join(lines), encoding="utf-8")
     return path
