@@ -94,3 +94,23 @@ def test_true_motion_stays_below_the_vibration_band(flights):
         for x in (f.gyro, f.acc):
             fr, p = signal.welch(x, FS_FLIGHT, nperseg=4096, axis=0)
             assert p[fr > 30].sum() <= 1e-6 * p.sum(), f.name
+
+
+# ---------- generator levels ----------
+def test_levels_add_one_effect_each():
+    from src.data_generator.levels import build
+    name = "t3_vertical_osc"
+    i0, t0, _ = build("L0_base", name)
+    i1, t1, m1 = build("L1_motor_spread", name)
+    i2, t2, _ = build("L2_broadband_resonance", name)
+    hover = t0["t"] < 1.0
+    hz0 = i0["motor_speed"][hover] / 2 / np.pi
+    hz1 = i1["motor_speed"][hover] / 2 / np.pi
+    assert np.ptp(hz0.mean(0)) < 1e-6 < 1.0 < np.ptp(hz1.mean(0))     # L0: same motors; L1: a few Hz apart
+    assert np.array_equal(t1["gyro_true"], t2["gyro_true"])            # L1 -> L2 changes only the vibration
+    assert np.allclose(t1["gyro_noise"], t2["gyro_noise"], atol=1e-12)
+    assert np.sqrt(np.mean(t2["gyro_vib"] ** 2)) > np.sqrt(np.mean(t1["gyro_vib"] ** 2))
+    for i, t in ((i0, t0), (i1, t1), (i2, t2)):                        # no bias, no quantization below L3
+        assert np.array_equal(t["gyro_bias"], np.zeros_like(t["gyro_bias"]))
+        assert len(np.unique(i["gyro_meas"][:2000, 0])) == 2000
+    assert m1["level"] == "L1_motor_spread" and "no bias" in m1["noise_contains"]

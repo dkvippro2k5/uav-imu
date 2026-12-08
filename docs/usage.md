@@ -24,6 +24,7 @@ done
 
 ```text
 python -m src.data_generator.make_data        # simulate 8 maneuvers, generate 5 cases × 8 maneuvers into data/advanced/ (~730 MB), manifest, summary table
+python -m src.data_generator.levels          # generator levels L0-L2 into data/levels/ (~470 MB), manifest
 python -m src.data_generator.plot_check       # check figures in artifacts/raw_check/
 ```
 

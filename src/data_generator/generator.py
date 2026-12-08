@@ -144,6 +144,8 @@ def sense(x, spec, fs_sim, rng):
     sat = float(np.mean(np.any(abs(y) >= spec.full_scale, axis=1)))
     y = np.clip(y, -spec.full_scale, spec.full_scale)
     y = lowpass(y, spec, fs_sim)
+    if np.isinf(spec.full_scale):          # ideal ADC (generator levels L0-L2): no range limit, no quantization
+        return y[::step], bias[::step], sat
     lsb = spec.full_scale / 32768
     return np.round(y[::step] / lsb) * lsb, bias[::step], sat
 

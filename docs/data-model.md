@@ -66,6 +66,23 @@ Sensor parameters come from datasheet BST-BMI270-DS000-07. **Assumptions:** low-
 
 Seeds are fixed, so the same code version produces exactly the same files; check with `data/advanced/MANIFEST.sha256`.
 
+### Generator levels
+
+The generator is also released as a ladder: a baseline level and upgrades that each add one group of effects (`src/data_generator/levels.py`). All levels use the `medium` amplitude, the same 8 maneuvers and the same random streams, so neighbouring levels differ only by the added effect.
+
+| Level | Adds | Data |
+|---|---|---|
+| L0 | motion + RPM harmonics (∝ Ω²) + white sensor noise; four identical motors | `data/levels/L0_base/` |
+| L1 | motors that differ (thrust coefficient ±3 %): several close spectral lines, beating | `data/levels/L1_motor_spread/` |
+| L2 | broadband vibration + 140 Hz frame resonance | `data/levels/L2_broadband_resonance/` |
+| L3 | real sensor: bias and drift, 16-bit quantization, range limit | case `medium` in `data/advanced/` |
+| L4 | edge cases: aliasing, saturation | cases `medium_alias`, `heavy_sat` |
+
+- L0 is comparable to the shared COMMON baseline (harmonics and white noise only), but on the team's maneuvers.
+- From L0 on, white noise passes the on-chip low-pass (751/740 Hz); without it, decimation from 12 kHz would fold the whole simulated band and raise the noise floor about √6 times above the datasheet density.
+- L0–L2 use an ideal ADC (no range limit, no quantization) and no bias; `meta` has `level` and its own `noise_contains`.
+- Regenerate: `python -m src.data_generator.levels` (about 470 MB); check with `data/levels/MANIFEST.sha256`.
+
 ### Grounds for realism
 
 - **Vibration frequency follows RPM:** a multirotor's main vibration lies at the rotation frequency and its multiples; the generator uses the motor speeds of the simulated flight, whose range (59–406 Hz) is similar to the one measured in NeuroBEM (61–437 Hz).

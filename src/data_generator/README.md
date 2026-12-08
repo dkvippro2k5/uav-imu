@@ -9,6 +9,7 @@ Generates data from real NeuroBEM flights and writes them in the UAV-IMU-COMMON 
 | `generator.py` | vibration model (RPM harmonics, broadband, resonance), BMI270 sensor model at 2 kHz, case definitions |
 | `common_format.py` | converts to the COMMON format (motor order, quaternion, world-frame velocity), writes/reads `_input`/`_truth` pairs |
 | `make_data.py` | generates every case into `data/advanced/`, writes `MANIFEST.sha256` and the summary table |
+| `levels.py` | generator levels L0–L2 (baseline and upgrades, one effect added per level) into `data/levels/` |
 | `plot_check.py` | check figures and RPM-tracking measurement, saved in `artifacts/raw_check/` |
 | `export_viewer.py`, `export_compare.py` | export data for the viewer pages in `artifacts/` |
 | `paths.py` | paths and case list |
