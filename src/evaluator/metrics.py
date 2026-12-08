@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import numpy as np
 from scipy.integrate import trapezoid
-from scipy.signal import butter, sosfilt, welch
+from scipy.signal import butter, sosfilt, sosfilt_zi, sosfiltfilt, welch
+
+LP80_ORDER = 4
+EDGE_S = 0.5      # seconds discarded at each end (filter start-up and LP80 edge effect)
 
 
 def _signals(*arrays: np.ndarray) -> tuple[np.ndarray, ...]:
@@ -25,14 +28,15 @@ def _signals(*arrays: np.ndarray) -> tuple[np.ndarray, ...]:
 
 
 def lowpass_error(error: np.ndarray, fs: float, cutoff_hz: float = 80.0) -> np.ndarray:
-    """Causal 8th-order Butterworth LP80 used for the scoring error signal."""
+    """LP80 of interface 0.2.3 §5: 4th-order Butterworth, 80 Hz, zero-phase (sosfiltfilt), whole recording.
+
+    Scoring only, never inside an algorithm. Zero-phase means LP80 itself adds no delay, so M2 measures
+    the delay of the filter under test alone.
+    """
     if fs <= 0 or cutoff_hz <= 0 or cutoff_hz >= fs / 2:
         raise ValueError("LP80 cutoff must be between 0 and Nyquist")
-    # The plan fixes the LP80 step order and its sanity values but not the
-    # filter order. 8th order causal Butterworth reproduces the published
-    # COMMON line M1 checks (~0.084 / ~0.116 deg/s for B0 / B1).
-    sos = butter(8, cutoff_hz, btype="lowpass", fs=fs, output="sos")
-    return sosfilt(sos, error, axis=0)
+    sos = butter(LP80_ORDER, cutoff_hz, btype="lowpass", fs=fs, output="sos")
+    return sosfiltfilt(sos, error, axis=0)
 
 
 def compute_m0(filtered: np.ndarray, truth: np.ndarray, fs: float, *, gyro: bool = False) -> dict:
@@ -41,7 +45,7 @@ def compute_m0(filtered: np.ndarray, truth: np.ndarray, fs: float, *, gyro: bool
     if fs <= 0:
         raise ValueError("fs must be positive")
     err = filtered - truth
-    trim = int(round(0.5 * fs))
+    trim = int(round(EDGE_S * fs))
     if len(err) - 2 * trim < 1:
         raise ValueError("signal is too short: M0 needs at least 1 s plus 1 sample")
     err = err[trim:-trim] if trim else err
@@ -54,7 +58,7 @@ def compute_m1(filtered: np.ndarray, truth: np.ndarray, fs: float, *, gyro: bool
     """LP80 the full error, trim 0.5 s at each end, demean per axis, then pool RMS."""
     filtered, truth = _signals(filtered, truth)
     err = lowpass_error(filtered - truth, fs)
-    skip = int(round(0.5 * fs))
+    skip = int(round(EDGE_S * fs))
     if len(err) - 2 * skip < 2:
         raise ValueError("signal is too short: M1 needs 1 s plus 2 samples")
     err = err[skip:-skip] if skip else err
@@ -77,9 +81,11 @@ def compute_m2(filtered: np.ndarray, truth: np.ndarray, fs: float) -> dict:
         raise ValueError("fs must be positive")
     a = lowpass_error(filtered, fs)
     b = lowpass_error(truth, fs)
-    # Avoid startup transients for both causal filters and the metric low-pass.
-    skip = min(int(round(0.5 * fs)), max(0, len(a) // 4))
-    a, b = a[skip:], b[skip:]
+    # Same edge cut as M1, at both ends: start-up of the filter under test and the LP80 edge effect.
+    skip = int(round(EDGE_S * fs))
+    if len(a) - 2 * skip <= int(np.floor(0.020 * fs)) + 1:
+        raise ValueError("signal is too short: M2 needs 1 s plus the 20 ms search range")
+    a, b = (a[skip:-skip], b[skip:-skip]) if skip else (a, b)
     max_lag = int(np.floor(0.020 * fs))
     scores = []
     for lag in range(max_lag + 1):
@@ -140,7 +146,6 @@ def butterworth_b1(measured: np.ndarray, fs: float, sensor: str) -> np.ndarray:
     if cutoff >= fs / 2:
         raise ValueError(f"B1 cutoff {cutoff:g} Hz is not below Nyquist for fs={fs:g}")
     sos = butter(2, cutoff, btype="lowpass", fs=fs, output="sos")
-    from scipy.signal import sosfilt_zi
     zi = sosfilt_zi(sos)[:, :, None] * measured[0][None, None, :]
     out, _ = sosfilt(sos, measured, axis=0, zi=zi)
     return out

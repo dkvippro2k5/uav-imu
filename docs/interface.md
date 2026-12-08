@@ -121,7 +121,7 @@ python -m src.data_generator.generate --config configs/traj/<name>.yaml --out <t
 # team data (in this repository)
 python -m src.data_generator.make_data      # synthetic flights, no download needed
 
-# algorithm and scoring: not yet implemented
+# algorithm (src/algorithm/run.py) and scoring (src/evaluator/score.py)
 python -m src.algorithm.run --method <name> --data <data folder> --out submissions/<team>
 python -m src.evaluator.score --submission submissions/<team> --data <data folder>
 ```

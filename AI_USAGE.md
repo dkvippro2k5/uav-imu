@@ -10,6 +10,7 @@ The team may use AI during development, but must verify the results and remains 
 | 2026-12-04 | Claude Code (Claude Opus) | Review of the common generator UAV-IMU-COMMON; v1.1 proposal with patch; team data moved to the COMMON format; INSANE and comparison viewer pages | `docs/`, `src/data_generator/`, `tests/`, `artifacts/` | AI ran COMMON's 9 tests and the team's 18 tests, and checked with COMMON's plotting tool; team: TODO |
 | 2026-12-07 | Claude Code (Claude Opus) | Translated the repository into English; removed the Vietnamese duplicate of the interface specification | whole repository | AI reran the 18 tests and checked that regenerated data are unchanged; team: TODO |
 | 2026-12-08 | Claude Code (Claude Opus) | Generator levels L0–L2 (baseline and step-by-step upgrades) | `src/data_generator/levels.py`, `generator.py`, `tests/`, `docs/` | AI ran 27 tests and checked that `data/advanced` (0.3.0) is unchanged; team: TODO |
+| 2026-12-08 | Claude Code (Claude Opus) | Review and fixes of the task C evaluator after merging: interface version, LP80 as specified (4th-order zero-phase), M2 edge cut, output paths as in interface §3, tests moved to `tests/` | `src/evaluator/`, `tests/`, `docs/interface.md` | AI ran 55 tests and ran B0/B1 + scorer on all 68 datasets; COMMON M1 values match interface §5; team: TODO |
 
 ## Team commitment
 

@@ -1,7 +1,13 @@
 """Validate filtering submissions, calculate M0-M3, and write a results CSV.
 
-Example:
-    python -m src.evaluator.score --submission submissions/team-xx --data data
+Examples:
+    python -m src.evaluator.score --submission submissions/B1 --data data/baseline
+    python -m src.evaluator.score --submission submissions/B1 --data data/advanced
+    python -m src.evaluator.score --submission submissions/B1 --data data      # everything
+
+Output files are looked up as in interface §3 (the same rule as src/algorithm/run.py):
+<submission>/<name>.npz for the shared baseline, <submission>/<case>/<maneuver>.npz for team data,
+with `case` read from the input meta. A dataset without `case` in its meta is a shared baseline dataset.
 """
 from __future__ import annotations
 
@@ -12,11 +18,14 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import yaml
 
 from .metrics import butterworth_b1, compute_all_metrics
 
 REQUIRED_META = {"team", "method_name", "uses_rpm", "interface_version"}
-SUPPORTED_INTERFACE_VERSION = "0.2.2"
+PROJECT_FILE = Path(__file__).resolve().parents[2] / "configs" / "project.yaml"
+# single source of truth, shared with the algorithm runner
+SUPPORTED_INTERFACE_VERSION = str(yaml.safe_load(PROJECT_FILE.read_text())["project"]["interface_version"])
 CSV_FIELDS = ["dataset", "team", "method", "sensor", "M0", "M0_x", "M0_y", "M0_z", "M1", "M2_ms",
               "M3_db", "eligible", "error"]
 
@@ -50,10 +59,20 @@ def _validate_signal(arrays: dict, key: str, n: int, label: str) -> np.ndarray:
     return x
 
 
-def _submission_path(submission_root: Path, input_path: Path, data_root: Path) -> Path:
-    rel = input_path.relative_to(data_root)
-    name = rel.name[:-len("_input.npz")] + ".npz"
-    return submission_root / rel.parent / name
+def _input_case(input_path: Path):
+    """`case` from the input meta, or None for a shared baseline dataset (COMMON has no case)."""
+    try:
+        with np.load(input_path, allow_pickle=False) as z:
+            meta = json.loads(str(z["meta"]))
+    except Exception:
+        return None                 # unreadable input: _score_one reports the real error
+    return meta.get("case") if isinstance(meta, dict) else None
+
+
+def _submission_path(submission_root: Path, input_path: Path, case) -> Path:
+    """Interface §3: <name>.npz (shared baseline) or <case>/<maneuver>.npz (team data)."""
+    name = input_path.name[:-len("_input.npz")] + ".npz"
+    return submission_root / case / name if case else submission_root / name
 
 
 def _dataset_label(input_path: Path, data_root: Path) -> str:
@@ -152,11 +171,12 @@ def score(submission: Path, data: Path, out_csv: Path) -> tuple[list[dict], list
         raise ValueError(f"no *_input.npz datasets found under {data}")
     rows, errors = [], []
     gyro_baseline = []
-    baseline_files = [p for p in input_files if p.relative_to(data).parts[0] == "baseline"]
+    cases = {ip: _input_case(ip) for ip in input_files}
+    baseline_files = [ip for ip in input_files if not cases[ip]]
     baseline_failure = False
     for ip in input_files:
         tp = ip.with_name(ip.name[:-len("_input.npz")] + "_truth.npz")
-        op = _submission_path(submission, ip, data)
+        op = _submission_path(submission, ip, cases[ip])
         label = _dataset_label(ip, data)
         if not tp.is_file():
             message = f"{label}: missing truth file {tp}"
@@ -166,14 +186,14 @@ def score(submission: Path, data: Path, out_csv: Path) -> tuple[list[dict], list
             try:
                 scored_rows = _score_one(ip, tp, op, data)
                 rows.extend(scored_rows)
-                if ip.relative_to(data).parts and ip.relative_to(data).parts[0] == "baseline":
+                if not cases[ip]:
                     gyro_row = next(r for r in scored_rows if r["sensor"] == "gyro")
                     gyro_baseline.append(gyro_row)
                 continue
             except (ValueError, OSError, KeyError, TypeError) as exc:
                 message = f"{label}: {exc}"
         errors.append(message)
-        if ip.relative_to(data).parts[0] == "baseline":
+        if not cases[ip]:
             baseline_failure = True
         rows.append({"dataset": label, "team": "", "method": "", "sensor": "",
                      "M0": "", "M0_x": "", "M0_y": "", "M0_z": "", "M1": "", "M2_ms": "", "M3_db": "",
